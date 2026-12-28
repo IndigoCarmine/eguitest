@@ -129,8 +129,20 @@ enum Input {
     Button {
         button: PointerButton,
         pressed: bool,
-        modifiers: Modifiers,
     },
+    Key {
+        key: egui::Key,
+        pressed: bool,
+    },
+    Wheel {
+        source: MouseWheelSource,
+        unit: MouseWheelUnit,
+        phase: TouchPhase,
+        delta: Vec2,
+    },
+    /// Held from here on. What is held is known only when it is played: a part may be put where
+    /// something is.
+    Hold(Modifiers),
 }
 
 impl std::fmt::Display for Input {
@@ -139,15 +151,16 @@ impl std::fmt::Display for Input {
             Self::MoveTo(at) => write!(f, "pointer to {at}"),
             Self::MoveBy(by) => write!(f, "pointer by {} {}", by.x, by.y),
             Self::Toward { at, left } => write!(f, "pointer toward {at}, {left} to go"),
-            Self::Button { button, pressed, .. } => {
+            Self::Button { button, pressed } => {
                 write!(f, "{} {button:?}", if *pressed { "press" } else { "release" })
             }
-            Self::Event(Event::Key { key, pressed, .. }) => {
+            Self::Key { key, pressed } => {
                 write!(f, "key {key:?} {}", if *pressed { "down" } else { "up" })
             }
-            Self::Event(Event::MouseWheel { unit, delta, phase, source, .. }) => {
+            Self::Wheel { source, unit, phase, delta } => {
                 write!(f, "wheel {} {} {unit:?} {phase:?} {source:?}", delta.x, delta.y)
             }
+            Self::Hold(modifiers) => write!(f, "hold {modifiers:?}"),
             Self::Event(event) => write!(f, "{event:?}"),
         }
     }
@@ -191,6 +204,45 @@ impl std::fmt::Display for Expect {
 enum Step {
     Frame(Vec<Input>),
     Expect(Expect),
+    Part(String, Vec<Step>),
+}
+
+/// The steps one after another, each with the parts it is in: `log in / password`.
+fn flat(steps: Vec<Step>, within: &str, out: &mut Vec<(String, Step)>) {
+    for step in steps {
+        match step {
+            Step::Part(name, steps) if within.is_empty() => flat(steps, &name, out),
+            Step::Part(name, steps) => flat(steps, &format!("{within} / {name}"), out),
+            step => out.push((within.to_owned(), step)),
+        }
+    }
+}
+
+/// Put `by` in place of every part `name`; how many there were.
+fn replace(steps: &mut [Step], name: &str, by: &[Step]) -> usize {
+    let mut found = 0;
+    for step in steps {
+        if let Step::Part(part, inner) = step {
+            if part == name {
+                *inner = by.to_vec();
+                found += 1;
+            } else {
+                found += replace(inner, name, by);
+            }
+        }
+    }
+    found
+}
+
+fn part_names(steps: &[Step], out: &mut Vec<String>) {
+    for step in steps {
+        if let Step::Part(name, inner) = step {
+            if !out.contains(name) {
+                out.push(name.clone());
+            }
+            part_names(inner, out);
+        }
+    }
 }
 
 /// A script of input: what happens in each frame, and what is to come of it.
@@ -198,11 +250,14 @@ enum Step {
 /// Every method but the `expect` ones adds at least one frame; what must happen in one and the same frame goes into
 /// [`Script::events`]. Two clicks one right after the other are a double click: [`Script::wait`]
 /// 20 frames between them for two single ones.
+///
+/// A script is a value: keep a long one in a variable, or have a function make it from what
+/// differs, and put scripts together with [`Script::then`]. A step that is to be done in another
+/// way at times is a [`Script::part`], and [`Script::with`] changes it.
 #[derive(Clone, Debug, Default)]
 #[must_use]
 pub struct Script {
     steps: Vec<Step>,
-    held: Modifiers,
 }
 
 impl Script {
@@ -228,14 +283,12 @@ impl Script {
 
     /// `button` pressed where the pointer is.
     pub fn press(self, button: PointerButton) -> Self {
-        let modifiers = self.held;
-        self.frame(Input::Button { button, pressed: true, modifiers })
+        self.frame(Input::Button { button, pressed: true })
     }
 
     /// `button` let go where the pointer is.
     pub fn release(self, button: PointerButton) -> Self {
-        let modifiers = self.held;
-        self.frame(Input::Button { button, pressed: false, modifiers })
+        self.frame(Input::Button { button, pressed: false })
     }
 
     /// `button` pressed and let go where the pointer is.
@@ -264,16 +317,14 @@ impl Script {
     }
 
     /// `modifiers` held from here on, until the next `hold`.
-    pub fn hold(mut self, modifiers: Modifiers) -> Self {
-        self.held = modifiers;
-        self.frame(Input::Event(Event::ModifiersChanged(modifiers)))
+    pub fn hold(self, modifiers: Modifiers) -> Self {
+        self.frame(Input::Hold(modifiers))
     }
 
     /// `key` pressed and let go.
-    pub fn key(self, key: egui::Key) -> Self {
-        let modifiers = self.held;
-        let event = |pressed| Event::Key { key, physical_key: None, pressed, repeat: false, modifiers };
-        self.events(vec![event(true), event(false)])
+    pub fn key(mut self, key: egui::Key) -> Self {
+        self.steps.push(Step::Frame([true, false].map(|pressed| Input::Key { key, pressed }).to_vec()));
+        self
     }
 
     /// `text` typed, one character a frame, into whatever has the focus.
@@ -283,8 +334,7 @@ impl Script {
 
     /// One scroll event.
     pub fn wheel(self, source: MouseWheelSource, unit: MouseWheelUnit, phase: TouchPhase, delta: Vec2) -> Self {
-        let modifiers = self.held;
-        self.frame(Input::Event(Event::MouseWheel { unit, delta, phase, source, modifiers }))
+        self.frame(Input::Wheel { source, unit, phase, delta })
     }
 
     /// Fingers put down, moved by each of `steps`, and lifted.
@@ -310,6 +360,43 @@ impl Script {
     pub fn wait(mut self, frames: usize) -> Self {
         self.steps.extend(std::iter::repeat_n(Step::Frame(Vec::new()), frames));
         self
+    }
+
+    /// What `script` does, after this. Modifiers held stay so, from one into the other.
+    pub fn then(mut self, script: Self) -> Self {
+        self.steps.extend(script.steps);
+        self
+    }
+
+    /// As [`Script::then`], as a part of this name, which [`Script::with`] can change. The trace
+    /// and what is said of a failure name the part too. Parts may have parts.
+    ///
+    /// An empty script holds a place that is filled in later, or not.
+    pub fn part(mut self, name: impl Into<String>, script: Self) -> Self {
+        self.steps.push(Step::Part(name.into(), script.steps));
+        self
+    }
+
+    /// This script with `script` in place of its part `name`, everywhere that it is.
+    ///
+    /// # Panics
+    /// When there is no such part.
+    pub fn with(mut self, name: &str, script: Self) -> Self {
+        if replace(&mut self.steps, name, &script.steps) == 0 {
+            let mut names = Vec::new();
+            part_names(&self.steps, &mut names);
+            panic!("the script has no part {name:?}, only {names:?}");
+        }
+        self
+    }
+
+    /// This script once with each of `ways` to do its part `name`, for
+    /// [`Suite::play_all`](crate::Suite::play_all): they are named `name: way`.
+    ///
+    /// # Panics
+    /// When there is no such part.
+    pub fn variants<'w>(&self, name: &str, ways: impl IntoIterator<Item = (&'w str, Self)>) -> Vec<(String, Self)> {
+        ways.into_iter().map(|(way, script)| (format!("{name}: {way}"), self.clone().with(name, script))).collect()
     }
 
     fn expected(mut self, expect: Expect) -> Self {
@@ -351,34 +438,44 @@ impl Script {
         let mut pointer =
             harness.ctx.input(|i| i.pointer.latest_pos()).unwrap_or_else(|| harness.ctx.content_rect().center());
         let mut meter = Meter::new(harness, pointer);
+        let mut held = harness.ctx.input(|i| i.modifiers);
         let mut calls = Vec::new();
-        for next in self.steps {
+        let mut steps = Vec::new();
+        flat(self.steps, "", &mut steps);
+        for (part, next) in steps {
+            let part = if part.is_empty() { part } else { format!("{part}: ") };
             let frame = match next {
                 Step::Frame(frame) => frame,
+                Step::Part(..) => unreachable!("the parts have been laid flat"),
                 Step::Expect(expect) => {
                     let mut waited = 0;
                     while !expect.met(harness, &mut calls) {
                         assert!(
                             waited < patience && !matches!(expect, Expect::NoCall(_)),
-                            "expected {expect}, but after {waited} more frames there are:\n{}\n\
+                            "{part}expected {expect}, but after {waited} more frames there are:\n{}\n\
                              and since the last expected call were called:\n{}",
                             listed(&widgets(harness)),
                             calls.iter().map(|call| format!("  {}", call.text)).collect::<Vec<_>>().join("\n"),
                         );
                         waited += 1;
-                        calls.extend(step(format!("wait for {expect}"), harness));
+                        calls.extend(step(format!("{part}wait for {expect}"), harness));
                     }
                     continue;
                 }
             };
             let note = frame.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
+            let note = format!("{part}{note}").trim_end().to_owned();
             let mut events = Vec::new();
             for input in frame {
                 events.push(match input {
                     Input::Event(event) => {
-                        if let Event::PointerMoved(pos) = event {
-                            pointer = pos;
-                            meter.aim_within(None);
+                        match event {
+                            Event::PointerMoved(pos) => {
+                                pointer = pos;
+                                meter.aim_within(None);
+                            }
+                            Event::ModifiersChanged(modifiers) => held = modifiers,
+                            _ => {}
                         }
                         event
                     }
@@ -400,8 +497,18 @@ impl Script {
                         meter.aim_within(size);
                         Event::PointerMoved(pointer)
                     }
-                    Input::Button { button, pressed, modifiers } => {
-                        Event::PointerButton { pos: pointer, button, pressed, modifiers }
+                    Input::Button { button, pressed } => {
+                        Event::PointerButton { pos: pointer, button, pressed, modifiers: held }
+                    }
+                    Input::Key { key, pressed } => {
+                        Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: held }
+                    }
+                    Input::Wheel { source, unit, phase, delta } => {
+                        Event::MouseWheel { unit, delta, phase, source, modifiers: held }
+                    }
+                    Input::Hold(modifiers) => {
+                        held = modifiers;
+                        Event::ModifiersChanged(modifiers)
                     }
                 });
             }

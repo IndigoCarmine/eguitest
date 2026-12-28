@@ -76,6 +76,36 @@ it ends differently too
 opt-level = 2
 ```
 
+## 長い手順を部品にする
+
+`Script` はただの値なので、変数に入れたり、関数で作ったりできます。毎回違う所は関数の引数にします。
+
+```rust,ignore
+fn write_memo(text: &str) -> Script {
+    Script::new()
+        .part("begin", Script::new().click(At::id("new")))    // 差し替えられる部品
+        .expect(At::id("save"))
+        .type_text(text)
+        .part("save", Script::new().click(At::id("save")))
+        .expect_call("save")
+}
+
+// つなぐ
+let two = write_memo("tea").then(write_memo("rice"));
+
+// 一部だけ差し替える
+let by_key = write_memo("tea").with("save", Script::new().hold(scripts::CTRL).key(Key::S).hold(Modifiers::NONE));
+
+// 部品のやり方を変えて全部試す（台本の名前は "save: mouse" と "save: shortcut"）
+suite.play_all(write_memo("tea").variants("save", [("mouse", mouse), ("shortcut", shortcut)]), start);
+```
+
+- `with` は、その名前の部品をすべて（部品の中の部品も）差し替えます。その名前の部品がなければ panic します。
+- 空の台本を `part` に入れておくと、必要なときだけ手順を差し込む場所になります。
+- 記録の `@` の行と失敗の知らせに、`save: release Primary` のように部品の名前が付きます。
+  ここは比較しないので、手順を部品に分けただけなら記録の更新は要りません。
+- `hold` で押したままの修飾キーは、次の部品にも引き継がれます。離すには `.hold(Modifiers::NONE)` と書きます。
+
 ## ボタンの名前が変わっても通るようにする
 
 ウィジェットは、ふつう種類と名前で見分けます。そのため、名前を変えるとテストが失敗します。
@@ -237,6 +267,7 @@ cargo test -p memo effort -- --nocapture           # 手間の表を表示
 | ドラッグ | `drag_to(from, to, frames)`、`drag(button, &steps)`、`press` / `release` |
 | キー | `key`、`hold(modifiers)`、`type_text` |
 | スクロール、ピンチ | `wheel`、`swipe`、`zoom` |
+| 組み立て | `then`、`part`、`with`、`variants` |
 | 期待 | `expect`、`expect_gone`、`expect_call`、`expect_no_call` |
 | その他 | `wait(frames)`、`events(vec![..])`（1 フレームに複数の入力） |
 
