@@ -7,8 +7,10 @@ use std::time::Duration;
 use egui::ViewportId;
 use egui_kittest::Harness;
 
+use crate::calls::{Call, Calls};
+use crate::effort::{Effort, Pace, table};
 use crate::script::Script;
-use crate::seen::{Seen, see_output, see_widgets};
+use crate::seen::{Seen, repaint_causes, see_calls, see_output, see_widgets};
 use crate::trace::{Frame, Trace, compare, read, write};
 
 /// Set to anything but `0`, the tests record what differs instead of failing.
@@ -29,6 +31,10 @@ pub struct Suite<State = ()> {
     layout: bool,
     tolerance: f64,
     settle: usize,
+    calls: Vec<String>,
+    repaints: bool,
+    record_effort: bool,
+    efforts: Vec<(String, Effort)>,
     checked: bool,
 }
 
@@ -43,6 +49,10 @@ impl<State> Suite<State> {
             layout: false,
             tolerance: 2e-3,
             settle: 60,
+            calls: Vec::new(),
+            repaints: false,
+            record_effort: false,
+            efforts: Vec::new(),
             checked: false,
         }
     }
@@ -80,10 +90,50 @@ impl<State> Suite<State> {
         self
     }
 
+    /// Note the calls of the functions marked `#[tracing::instrument]` in this crate or module
+    /// (`"my_app"`, `"my_app::file"`; `""` for all there are), with their arguments and what they
+    /// were called from. May be given several times.
+    ///
+    /// Only what is called while a script plays, and in the thread of the test.
+    pub fn calls(mut self, of: impl Into<String>) -> Self {
+        self.calls.push(of.into());
+        self
+    }
+
+    /// Whether to write to each frame of the trace which code had asked for it by
+    /// `request_repaint` (no by default). It is there to be read, not compared: a line number
+    /// changes with any edit.
+    pub fn repaints(mut self, repaints: bool) -> Self {
+        self.repaints = repaints;
+        self
+    }
+
+    /// Whether to record the [`Effort`] of each script too, in its last frame (no by default):
+    /// the test then fails when a button gets smaller or farther away.
+    pub fn record_effort(mut self, record: bool) -> Self {
+        self.record_effort = record;
+        self
+    }
+
+    /// The effort of a script that has been played.
+    ///
+    /// # Panics
+    /// When there is none of this name.
+    pub fn effort(&self, name: &str) -> &Effort {
+        let found = self.efforts.iter().find(|(played, _)| played == name);
+        &found.unwrap_or_else(|| panic!("no script {name:?} has been played")).1
+    }
+
+    /// The efforts of all scripts played, as a table in Markdown.
+    pub fn effort_table(&self, pace: &Pace) -> String {
+        table(self.efforts.iter().map(|(name, effort)| (name.as_str(), effort)), pace)
+    }
+
     /// Play `script` and note what it does. The harness comes back, for further checks.
     ///
     /// # Panics
-    /// When there is a script of this name already, or a widget the script names is not there.
+    /// When there is a script of this name already, a widget the script names is not there, or
+    /// something it expects does not come.
     pub fn play<'a>(
         &mut self,
         name: impl Into<String>,
@@ -93,16 +143,41 @@ impl<State> Suite<State> {
         let name = name.into();
         assert!(!name.contains(['\n', '\r']), "the name of a script is one line: {name:?}");
         assert!(self.traces.iter().all(|trace| trace.name != name), "two scripts are named {name:?}");
-        let mut frames = vec![self.frame(String::new(), &harness)];
-        script.play(&mut harness, |note, harness| frames.push(self.frame(note, harness)));
+        let calls = Calls::new(self.calls.clone());
+        let mut frames = vec![self.frame(String::new(), &[], &harness)];
+        let mut step = |mut note: String, harness: &mut Harness<'a, State>| {
+            // An app that has a subscriber of its own keeps it, if nothing is to be noted.
+            if self.calls.is_empty() {
+                harness.step()
+            } else {
+                calls.during(|| harness.step())
+            }
+            let called = calls.take();
+            if self.repaints {
+                let causes = repaint_causes(harness);
+                if !causes.is_empty() {
+                    note = format!("{note} [repaint: {causes}]").trim_start().to_owned();
+                }
+            }
+            frames.push(self.frame(note, &called, harness));
+            called
+        };
+        let effort = script.play(self.settle, &mut harness, &mut step);
         for _ in 0..self.settle {
             let root = harness.output().viewport_output.get(&ViewportId::ROOT);
             if root.is_none_or(|root| root.repaint_delay > Duration::ZERO) {
                 break;
             }
-            harness.step();
-            frames.push(self.frame(String::new(), &harness));
+            step(String::new(), &mut harness);
         }
+        if self.record_effort
+            && let Some(last) = frames.last_mut()
+        {
+            for (what, number) in effort.numbers() {
+                last.seen.num(&format!("effort {what}"), [number]);
+            }
+        }
+        self.efforts.push((name.clone(), effort));
         self.traces.push(Trace { name, frames });
         harness
     }
@@ -121,7 +196,7 @@ impl<State> Suite<State> {
         }
     }
 
-    fn frame(&self, note: String, harness: &Harness<'_, State>) -> Frame {
+    fn frame(&self, note: String, calls: &[Call], harness: &Harness<'_, State>) -> Frame {
         let mut seen = Seen::default();
         if let Some(observer) = &self.observer {
             observer(harness.state(), &mut seen);
@@ -130,6 +205,7 @@ impl<State> Suite<State> {
             see_widgets(harness, self.layout, &mut seen);
         }
         see_output(harness, &mut seen);
+        see_calls(calls, &mut seen);
         Frame { note, seen }
     }
 

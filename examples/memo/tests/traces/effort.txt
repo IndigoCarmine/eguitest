@@ -1,0 +1,187 @@
+## new memo by mouse
+@0
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
++ screen = List
+@4 release Primary
++ call 1 = new_memo()
++ call 2 = new_memo > open(memo=2)
+~ screen = "Edit { memo: 2, text: \"\" }"
+@5 wait for "Save" to be there
+- Button "Buy milk"
+- Button "Call Bob"
+- Button "Delete Buy milk"
+- Button "Delete Call Bob"
+- Button "New"
+- Label "Memos"
+- call 1
+- call 2
++ Button "Back"
++ Button "Save"
++ Label "Edit"
++ TextInput "Text" = "" focused
+@6 Text("t") [repaint: egui-0.37.0/src/theme/mod.rs:37]
+~ TextInput "Text" = "t" focused
+~ screen = "Edit { memo: 2, text: \"t\" }"
+@7 Text("e")
+~ TextInput "Text" = "te" focused
+~ screen = "Edit { memo: 2, text: \"te\" }"
+@8 Text("a")
+~ TextInput "Text" = "tea" focused
+~ screen = "Edit { memo: 2, text: \"tea\" }"
+@12 release Primary
++ call 1 = save(memo=2, text="tea")
+~ screen = List
+@13 [repaint: examples/memo/src/lib.rs:52]
+- Button "Back"
+- Button "Save"
+- Label "Edit"
+- TextInput "Text"
+- call 1
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "Delete tea"
++ Button "New"
++ Button "tea"
++ Label "Memos"
+@15
++ effort bits = 4.5104
++ effort chords = 0.0000
++ effort clicks = 2.0000
++ effort dragged = 0.0000
++ effort drags = 0.0000
++ effort keys = 3.0000
++ effort keys at once = 1.0000
++ effort notches = 0.0000
++ effort pinches = 0.0000
++ effort smallest target = 20.0000
++ effort swiped = 0.0000
++ effort switches = 2.0000
++ effort travel = 215.0117
++ effort unknown aims = 0.0000
+@end 15
+
+## new memo by keyboard
+@0
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
++ screen = List
+@2 key N down, key N up
++ call 1 = new_memo()
++ call 2 = new_memo > open(memo=2)
+~ screen = "Edit { memo: 2, text: \"\" }"
+@3 ModifiersChanged(Modifiers::NONE)
+- Button "Buy milk"
+- Button "Call Bob"
+- Button "Delete Buy milk"
+- Button "Delete Call Bob"
+- Button "New"
+- Label "Memos"
+- call 1
+- call 2
++ Button "Back"
++ Button "Save"
++ Label "Edit"
++ TextInput "Text" = "" focused
+@4 Text("t") [repaint: egui-0.37.0/src/theme/mod.rs:37]
+~ TextInput "Text" = "t" focused
+~ screen = "Edit { memo: 2, text: \"t\" }"
+@5 Text("e")
+~ TextInput "Text" = "te" focused
+~ screen = "Edit { memo: 2, text: \"te\" }"
+@6 Text("a")
+~ TextInput "Text" = "tea" focused
+~ screen = "Edit { memo: 2, text: \"tea\" }"
+@8 key S down, key S up
++ call 1 = save(memo=2, text="tea")
+~ screen = List
+@9 [repaint: examples/memo/src/lib.rs:52]
+- Button "Back"
+- Button "Save"
+- Label "Edit"
+- TextInput "Text"
+- call 1
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "Delete tea"
++ Button "New"
++ Button "tea"
++ Label "Memos"
+@11
++ effort bits = 0.0000
++ effort chords = 2.0000
++ effort clicks = 0.0000
++ effort dragged = 0.0000
++ effort drags = 0.0000
++ effort keys = 7.0000
++ effort keys at once = 2.0000
++ effort notches = 0.0000
++ effort pinches = 0.0000
++ effort swiped = 0.0000
++ effort switches = 0.0000
++ effort travel = 0.0000
++ effort unknown aims = 0.0000
+@end 11
+
+## delete a memo
+@0
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
++ screen = List
+@4 release Primary
+~ screen = AskDelete { memo: 0 }
+@5 wait for "Yes" to be there
+- Button "Buy milk"
+- Button "Call Bob"
+- Button "Delete Buy milk"
+- Button "Delete Call Bob"
+- Button "New"
+- Label "Memos"
++ Button "No"
++ Button "Yes"
++ Label "Delete Buy milk?"
+@9 release Primary
++ call 1 = delete(memo=0)
+~ screen = List
+@10
+- Button "No"
+- Button "Yes"
+- Label "Delete Buy milk?"
+- call 1
++ Button "Call Bob"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
+@12
++ effort bits = 5.6851
++ effort chords = 0.0000
++ effort clicks = 2.0000
++ effort dragged = 0.0000
++ effort drags = 0.0000
++ effort keys = 0.0000
++ effort keys at once = 0.0000
++ effort notches = 0.0000
++ effort pinches = 0.0000
++ effort smallest target = 15.0000
++ effort swiped = 0.0000
++ effort switches = 0.0000
++ effort travel = 230.2519
++ effort unknown aims = 0.0000
+@end 12
+

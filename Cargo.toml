@@ -14,7 +14,13 @@ eframe = ["egui_kittest/eframe"]
 # Fonts, so that there is a layout to click in whatever the tested crate turns on.
 egui = { version = "0.37", features = ["default_fonts"] }
 egui_kittest = "0.37"
+# Only the subscriber: which functions of the app are called.
+tracing = "0.1"
 
 # Laying out text without optimization is most of the time a test takes.
 [profile.dev.package."*"]
 opt-level = 2
+
+[workspace]
+members = ["examples/memo"]
+default-members = ["."]

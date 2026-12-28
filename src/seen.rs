@@ -7,6 +7,8 @@ use egui::accesskit::{Action, Role, Toggled};
 use egui::{OutputCommand, Rect, ViewportCommand, ViewportId};
 use egui_kittest::{Harness, Node, kittest::NodeT as _};
 
+use crate::calls::Call;
+
 /// What is seen after a frame: named values, as they are compared and written to the trace.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Seen(pub(crate) BTreeMap<String, String>);
@@ -175,4 +177,40 @@ pub(crate) fn see_output<State>(harness: &Harness<'_, State>, seen: &mut Seen) {
     for (n, what) in asked.chain(window).enumerate() {
         seen.insert(format!("asked {}", n + 1), what.replace('\n', " "));
     }
+}
+
+/// Note what was called in this frame, in order.
+pub(crate) fn see_calls(calls: &[Call], seen: &mut Seen) {
+    for (n, call) in calls.iter().enumerate() {
+        seen.insert(format!("call {}", n + 1), call.text.clone());
+    }
+}
+
+/// Why the last frame was run: the places in the code that asked for a repaint.
+///
+/// Not egui's own `Context`: it asks for one after any input, whatever the app does.
+pub(crate) fn repaint_causes<State>(harness: &Harness<'_, State>) -> String {
+    let mut causes: Vec<String> = Vec::new();
+    for cause in harness.ctx.repaint_causes() {
+        let file = short(cause.file);
+        if file.starts_with("egui-") && file.ends_with("/src/context.rs") {
+            continue;
+        }
+        let cause = format!("{file}:{} {}", cause.line, cause.reason).trim_end().replace('\n', " ");
+        if !causes.contains(&cause) {
+            causes.push(cause);
+        }
+    }
+    causes.join(", ")
+}
+
+/// The path of a source file without where the crate lies, which is another on every machine.
+fn short(file: &str) -> String {
+    let file = file.replace('\\', "/");
+    if !file.starts_with('/') && !file.contains(':') {
+        return file;
+    }
+    let of_crate = file.rfind("/src/").unwrap_or(0);
+    let start = file[..of_crate].rfind('/').map_or(0, |at| at + 1);
+    file[start..].to_owned()
 }

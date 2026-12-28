@@ -1,11 +1,14 @@
 #![doc = include_str!("../README.md")]
 
+mod calls;
+mod effort;
 mod script;
 pub mod scripts;
 mod seen;
 mod suite;
 mod trace;
 
+pub use effort::{Aim, Effort, Pace};
 pub use egui_kittest::{self, Harness, HarnessBuilder};
 pub use script::{At, Script};
 pub use seen::Seen;

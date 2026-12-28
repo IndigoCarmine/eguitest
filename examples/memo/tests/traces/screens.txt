@@ -1,0 +1,161 @@
+## edit a memo
+@0
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
++ screen = List
+@4 release Primary
++ call 1 = open(memo=0)
+~ screen = "Edit { memo: 0, text: \"Buy milk\" }"
+@5 wait for "Save" to be there
+- Button "Buy milk"
+- Button "Call Bob"
+- Button "Delete Buy milk"
+- Button "Delete Call Bob"
+- Button "New"
+- Label "Memos"
+- call 1
++ Button "Back"
++ Button "Save"
++ Label "Edit"
++ TextInput "Text" = "Buy milk" focused
+@6 Text(" ") [repaint: egui-0.37.0/src/theme/mod.rs:37]
+~ TextInput "Text" = "Buy milk " focused
++ cursor = Text
+~ screen = "Edit { memo: 0, text: \"Buy milk \" }"
+@7 Text("a")
+~ TextInput "Text" = "Buy milk a" focused
+~ screen = "Edit { memo: 0, text: \"Buy milk a\" }"
+@8 Text("n")
+~ TextInput "Text" = "Buy milk an" focused
+~ screen = "Edit { memo: 0, text: \"Buy milk an\" }"
+@9 Text("d")
+~ TextInput "Text" = "Buy milk and" focused
+~ screen = "Edit { memo: 0, text: \"Buy milk and\" }"
+@10 Text(" ")
+~ TextInput "Text" = "Buy milk and " focused
+~ screen = "Edit { memo: 0, text: \"Buy milk and \" }"
+@11 Text("e")
+~ TextInput "Text" = "Buy milk and e" focused
+~ screen = "Edit { memo: 0, text: \"Buy milk and e\" }"
+@12 Text("g")
+~ TextInput "Text" = "Buy milk and eg" focused
+~ screen = "Edit { memo: 0, text: \"Buy milk and eg\" }"
+@13 Text("g")
+~ TextInput "Text" = "Buy milk and egg" focused
+~ screen = "Edit { memo: 0, text: \"Buy milk and egg\" }"
+@14 Text("s")
+~ TextInput "Text" = "Buy milk and eggs" focused
+~ screen = "Edit { memo: 0, text: \"Buy milk and eggs\" }"
+@15 pointer to "Save"
+- cursor
+@18 release Primary
++ call 1 = save(memo=0, text="Buy milk and eggs")
+~ screen = List
+@19 wait for "New" to be there [repaint: examples/memo/src/lib.rs:52]
+- Button "Back"
+- Button "Save"
+- Label "Edit"
+- TextInput "Text"
+- call 1
++ Button "Buy milk and eggs"
++ Button "Call Bob"
++ Button "Delete Buy milk and eggs"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
+@end 21
+
+## ask before deleting
+@0
++ Button "Buy milk and eggs"
++ Button "Call Bob"
++ Button "Delete Buy milk and eggs"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
++ screen = List
+@4 release Primary
+~ screen = AskDelete { memo: 1 }
+@5 wait for "Delete Call Bob?" to be there
+- Button "Buy milk and eggs"
+- Button "Call Bob"
+- Button "Delete Buy milk and eggs"
+- Button "Delete Call Bob"
+- Button "New"
+- Label "Memos"
++ Button "No"
++ Button "Yes"
++ Label "Delete Call Bob?"
+@end 6
+
+## delete
+@0
++ Button "No"
++ Button "Yes"
++ Label "Delete Call Bob?"
++ screen = AskDelete { memo: 1 }
+@4 release Primary
++ call 1 = delete(memo=1)
+~ screen = List
+@5
+- Button "No"
+- Button "Yes"
+- Label "Delete Call Bob?"
+- call 1
++ Button "Buy milk and eggs"
++ Button "Delete Buy milk and eggs"
++ Button "New"
++ Label "Memos"
+@end 7
+
+## go back without saving
+@0
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
++ screen = List
+@4 release Primary
++ call 1 = new_memo()
++ call 2 = new_memo > open(memo=2)
+~ screen = "Edit { memo: 2, text: \"\" }"
+@5 wait for "Back" to be there
+- Button "Buy milk"
+- Button "Call Bob"
+- Button "Delete Buy milk"
+- Button "Delete Call Bob"
+- Button "New"
+- Label "Memos"
+- call 1
+- call 2
++ Button "Back"
++ Button "Save"
++ Label "Edit"
++ TextInput "Text" = "" focused
+@6 Text("n") [repaint: egui-0.37.0/src/theme/mod.rs:37]
+~ TextInput "Text" = "n" focused
+~ screen = "Edit { memo: 2, text: \"n\" }"
+@7 Text("o")
+~ TextInput "Text" = "no" focused
+~ screen = "Edit { memo: 2, text: \"no\" }"
+@11 release Primary
+~ screen = List
+@12
+- Button "Back"
+- Button "Save"
+- Label "Edit"
+- TextInput "Text"
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
+@end 14
+

@@ -1,0 +1,128 @@
+## click Button "Buy milk"
+@0
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
++ screen = List
+@4 release Primary
++ call 1 = open(memo=0)
+~ screen = "Edit { memo: 0, text: \"Buy milk\" }"
+@5
+- Button "Buy milk"
+- Button "Call Bob"
+- Button "Delete Buy milk"
+- Button "Delete Call Bob"
+- Button "New"
+- Label "Memos"
+- call 1
++ Button "Back"
++ Button "Save"
++ Label "Edit"
++ TextInput "Text" = "Buy milk" focused
+@6 [repaint: egui-0.37.0/src/theme/mod.rs:37]
++ cursor = Text
+@end 7
+
+## click Button "Delete Buy milk"
+@0
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
++ screen = List
+@4 release Primary
+~ screen = AskDelete { memo: 0 }
+@5
+- Button "Buy milk"
+- Button "Call Bob"
+- Button "Delete Buy milk"
+- Button "Delete Call Bob"
+- Button "New"
+- Label "Memos"
++ Button "No"
++ Button "Yes"
++ Label "Delete Buy milk?"
+@end 6
+
+## click Button "Call Bob"
+@0
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
++ screen = List
+@4 release Primary
++ call 1 = open(memo=1)
+~ screen = "Edit { memo: 1, text: \"Call Bob\" }"
+@5
+- Button "Buy milk"
+- Button "Call Bob"
+- Button "Delete Buy milk"
+- Button "Delete Call Bob"
+- Button "New"
+- Label "Memos"
+- call 1
++ Button "Back"
++ Button "Save"
++ Label "Edit"
++ TextInput "Text" = "Call Bob" focused
+@end 7
+
+## click Button "Delete Call Bob"
+@0
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
++ screen = List
+@4 release Primary
+~ screen = AskDelete { memo: 1 }
+@5
+- Button "Buy milk"
+- Button "Call Bob"
+- Button "Delete Buy milk"
+- Button "Delete Call Bob"
+- Button "New"
+- Label "Memos"
++ Button "No"
++ Button "Yes"
++ Label "Delete Call Bob?"
+@end 6
+
+## click Button "New"
+@0
++ Button "Buy milk"
++ Button "Call Bob"
++ Button "Delete Buy milk"
++ Button "Delete Call Bob"
++ Button "New"
++ Label "Memos"
++ screen = List
+@4 release Primary
++ call 1 = new_memo()
++ call 2 = new_memo > open(memo=2)
+~ screen = "Edit { memo: 2, text: \"\" }"
+@5
+- Button "Buy milk"
+- Button "Call Bob"
+- Button "Delete Buy milk"
+- Button "Delete Call Bob"
+- Button "New"
+- Label "Memos"
+- call 1
+- call 2
++ Button "Back"
++ Button "Save"
++ Label "Edit"
++ TextInput "Text" = "" focused
+@end 7
+
