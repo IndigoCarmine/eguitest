@@ -1,0 +1,13 @@
+[package]
+name = "memo"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "A sample app, and how it is tested with eguitest"
+
+[dependencies]
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+tracing = "0.1"
+
+[dev-dependencies]
+eguitest = { path = "../..", features = ["eframe"] }

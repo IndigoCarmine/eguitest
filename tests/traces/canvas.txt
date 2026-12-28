@@ -1,0 +1,834 @@
+## Wheel one notch up
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 wheel 0 1 Line Move Wheel
+~ zoom = 1.0258
+@5
+~ zoom = 1.0438
+@6
+~ zoom = 1.0562
+@7
+~ zoom = 1.0648
+@8
+~ zoom = 1.0706
+@9
+~ zoom = 1.0747
+@10
+~ zoom = 1.0774
+@11
+~ zoom = 1.0793
+@12
+~ zoom = 1.0805
+@13
+~ zoom = 1.0814
+@14
+~ zoom = 1.0833
+@end 24
+
+## Wheel one notch down
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 wheel 0 -1 Line Move Wheel
+~ zoom = 0.9748
+@5
+~ zoom = 0.9580
+@6
+~ zoom = 0.9468
+@7
+~ zoom = 0.9392
+@8
+~ zoom = 0.9340
+@9
+~ zoom = 0.9305
+@10
+~ zoom = 0.9282
+@11
+~ zoom = 0.9266
+@12
+~ zoom = 0.9255
+@13
+~ zoom = 0.9247
+@14
+~ zoom = 0.9231
+@end 24
+
+## Wheel quick notches
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 wheel 0 1 Line Move Wheel
+~ zoom = 1.0258
+@5
+~ zoom = 1.0438
+@6 wheel 0 1 Line Move Wheel
+~ zoom = 1.0835
+@7
+~ zoom = 1.1114
+@8 wheel 0 2 Line Move Wheel
+~ zoom = 1.1900
+@9
+~ zoom = 1.2467
+@10 wheel 0 1 Line Move Wheel
+~ zoom = 1.3201
+@11
+~ zoom = 1.3726
+@12 wheel 0 -1 Line Move Wheel
+~ zoom = 1.3740
+@13
+~ zoom = 1.3750
+@14
+~ zoom = 1.3771
+@end 32
+
+## ctrl Wheel one notch up
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 24
+
+## ctrl Wheel one notch down
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 24
+
+## ctrl Wheel quick notches
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 32
+
+## shift Wheel one notch up
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 24
+
+## shift Wheel one notch down
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 24
+
+## shift Wheel quick notches
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 32
+
+## Wheel tilted
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 23
+
+## Wheel by the page
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@3 wheel 0 0.2 Page Move Wheel
+~ zoom = 1.0523
+@4
+~ zoom = 1.0895
+@5
+~ zoom = 1.1156
+@6
+~ zoom = 1.1337
+@7
+~ zoom = 1.1463
+@8
+~ zoom = 1.1549
+@9
+~ zoom = 1.1608
+@10
+~ zoom = 1.1648
+@11
+~ zoom = 1.1676
+@12
+~ zoom = 1.1695
+@13
+~ zoom = 1.1708
+@14
+~ zoom = 1.1716
+@15
+~ zoom = 1.1735
+@end 23
+
+## Unknown one notch up
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 wheel 0 1 Line Move Unknown
+~ zoom = 1.0258
+@5
+~ zoom = 1.0438
+@6
+~ zoom = 1.0562
+@7
+~ zoom = 1.0648
+@8
+~ zoom = 1.0706
+@9
+~ zoom = 1.0747
+@10
+~ zoom = 1.0774
+@11
+~ zoom = 1.0793
+@12
+~ zoom = 1.0805
+@13
+~ zoom = 1.0814
+@14
+~ zoom = 1.0833
+@end 24
+
+## Unknown one notch down
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 wheel 0 -1 Line Move Unknown
+~ zoom = 0.9748
+@5
+~ zoom = 0.9580
+@6
+~ zoom = 0.9468
+@7
+~ zoom = 0.9392
+@8
+~ zoom = 0.9340
+@9
+~ zoom = 0.9305
+@10
+~ zoom = 0.9282
+@11
+~ zoom = 0.9266
+@12
+~ zoom = 0.9255
+@13
+~ zoom = 0.9247
+@14
+~ zoom = 0.9231
+@end 24
+
+## Unknown quick notches
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 wheel 0 1 Line Move Unknown
+~ zoom = 1.0258
+@5
+~ zoom = 1.0438
+@6 wheel 0 1 Line Move Unknown
+~ zoom = 1.0835
+@7
+~ zoom = 1.1114
+@8 wheel 0 2 Line Move Unknown
+~ zoom = 1.1900
+@9
+~ zoom = 1.2467
+@10 wheel 0 1 Line Move Unknown
+~ zoom = 1.3201
+@11
+~ zoom = 1.3726
+@12 wheel 0 -1 Line Move Unknown
+~ zoom = 1.3740
+@13
+~ zoom = 1.3750
+@14
+~ zoom = 1.3771
+@end 32
+
+## ctrl Unknown one notch up
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 24
+
+## ctrl Unknown one notch down
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 24
+
+## ctrl Unknown quick notches
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 32
+
+## shift Unknown one notch up
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 24
+
+## shift Unknown one notch down
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 24
+
+## shift Unknown quick notches
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 32
+
+## Unknown tilted
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 23
+
+## Unknown by the page
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@3 wheel 0 0.2 Page Move Unknown
+~ zoom = 1.0523
+@4
+~ zoom = 1.0895
+@5
+~ zoom = 1.1156
+@6
+~ zoom = 1.1337
+@7
+~ zoom = 1.1463
+@8
+~ zoom = 1.1549
+@9
+~ zoom = 1.1608
+@10
+~ zoom = 1.1648
+@11
+~ zoom = 1.1676
+@12
+~ zoom = 1.1695
+@13
+~ zoom = 1.1708
+@14
+~ zoom = 1.1716
+@15
+~ zoom = 1.1735
+@end 23
+
+## Unknown notches in points after Start
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 wheel 0 40 Point Move Unknown
+~ zoom = 1.0833
+@8 wheel 0 40 Point Move Unknown
+~ zoom = 1.1735
+@end 31
+
+## Unknown notches in points after Move
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 wheel 0 40 Point Move Unknown
+~ zoom = 1.0258
+@5
+~ zoom = 1.0438
+@6
+~ zoom = 1.0562
+@7
+~ zoom = 1.0648
+@8 wheel 0 40 Point Move Unknown
+~ zoom = 1.0983
+@9
+~ zoom = 1.1217
+@10
+~ zoom = 1.1380
+@11
+~ zoom = 1.1492
+@12
+~ zoom = 1.1569
+@13
+~ zoom = 1.1622
+@14
+~ zoom = 1.1658
+@15
+~ zoom = 1.1682
+@16
+~ zoom = 1.1699
+@17
+~ zoom = 1.1711
+@18
+~ zoom = 1.1718
+@19
+~ zoom = 1.1735
+@end 31
+
+## Primary drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## Primary click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## ctrl Primary drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## ctrl Primary click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## shift Primary drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## shift Primary click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## alt Primary drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## alt Primary click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## Primary shaky click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 pointer by 2 1
+~ pan = 2.0000 1.0000
+@5 pointer by -1 1
+~ pan = 1.0000 2.0000
+@end 26
+
+## Primary double click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 26
+
+## Primary long drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 pointer by 600 0
+~ pan = 600.0000 0.0000
+@5 pointer by -30 10
+~ pan = 570.0000 10.0000
+@end 26
+
+## Secondary drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## Secondary click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## ctrl Secondary drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## ctrl Secondary click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## shift Secondary drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## shift Secondary click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## alt Secondary drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## alt Secondary click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## Secondary shaky click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 pointer by 2 1
+~ pan = 2.0000 1.0000
+@5 pointer by -1 1
+~ pan = 1.0000 2.0000
+@end 26
+
+## Secondary double click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 26
+
+## Secondary long drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 pointer by 600 0
+~ pan = 600.0000 0.0000
+@5 pointer by -30 10
+~ pan = 570.0000 10.0000
+@end 26
+
+## Middle drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## Middle click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## ctrl Middle drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## ctrl Middle click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## shift Middle drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## shift Middle click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## alt Middle drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 pointer by 3 1
+~ pan = 3.0000 1.0000
+@6 pointer by 9 -4
+~ pan = 12.0000 -3.0000
+@7 pointer by 20 12
+~ pan = 32.0000 9.0000
+@8 pointer by -6 15
+~ pan = 26.0000 24.0000
+@end 29
+
+## alt Middle click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 25
+
+## Middle shaky click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 pointer by 2 1
+~ pan = 2.0000 1.0000
+@5 pointer by -1 1
+~ pan = 1.0000 2.0000
+@end 26
+
+## Middle double click
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 26
+
+## Middle long drag
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 pointer by 600 0
+~ pan = 600.0000 0.0000
+@5 pointer by -30 10
+~ pan = 570.0000 10.0000
+@end 26
+
+## swipe
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 wheel 1 -2 Point Move Trackpad
+~ zoom = 0.9960
+@6 wheel 6 -14 Point Move Trackpad
+~ zoom = 0.9685
+@7 wheel 15 -30 Point Move Trackpad
+~ zoom = 0.9121
+@8 wheel -4 3 Point Move Trackpad
+~ zoom = 0.9176
+@end 29
+
+## swipe with momentum
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 wheel 1 -2 Point Move Trackpad
+~ zoom = 0.9960
+@6 wheel 6 -14 Point Move Trackpad
+~ zoom = 0.9685
+@7 wheel 15 -30 Point Move Trackpad
+~ zoom = 0.9121
+@10 wheel 15 -30 Point Move Momentum
+~ zoom = 0.8590
+@11 wheel 6 -14 Point Move Momentum
+~ zoom = 0.8353
+@12 wheel 1 -2 Point Move Momentum
+~ zoom = 0.8319
+@end 33
+
+## swipe as parts of a notch
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 wheel 0.025 -0.05 Line Move Unknown
+~ zoom = 0.9987
+@5 wheel 0.15 -0.35 Line Move Unknown
+~ zoom = 0.9890
+@6 wheel 0.375 -0.75 Line Move Unknown
+~ zoom = 0.9638
+@7 wheel -0.1 0.075 Line Move Unknown
+~ zoom = 0.9488
+@8
+~ zoom = 0.9388
+@9
+~ zoom = 0.9320
+@10
+~ zoom = 0.9274
+@11
+~ zoom = 0.9242
+@12
+~ zoom = 0.9221
+@13
+~ zoom = 0.9207
+@14
+~ zoom = 0.9197
+@15
+~ zoom = 0.9190
+@16
+~ zoom = 0.9176
+@end 27
+
+## swipe of an unknown source
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5 wheel 1 -2 Point Move Unknown
+~ zoom = 0.9960
+@6 wheel 6 -14 Point Move Unknown
+~ zoom = 0.9685
+@7 wheel 15 -30 Point Move Unknown
+~ zoom = 0.9121
+@8 wheel -4 3 Point Move Unknown
+~ zoom = 0.9176
+@end 29
+
+## pinch
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 26
+
+## ctrl swipe
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 29
+
+## ctrl swipe with momentum
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 33
+
+## ctrl swipe as parts of a notch
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 27
+
+## ctrl swipe of an unknown source
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 29
+
+## ctrl pinch
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 26
+
+## shift swipe
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 29
+
+## shift swipe with momentum
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 33
+
+## shift swipe as parts of a notch
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 27
+
+## shift swipe of an unknown source
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 29
+
+## shift pinch
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@end 26
+
+## swipe and pinch in one frame
+@0
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 Zoom(1.1), wheel 5 7 Point Move Trackpad
+~ zoom = 1.0141
+@end 25
+

@@ -1,0 +1,217 @@
+## click Button "+1"
+@0
++ Button "+1"
++ Button "Copy"
++ Button "Edit"
++ CheckBox "On" = off
++ Label "Count: 0"
++ Label "Name"
++ Label "Size" = disabled
++ Slider "Size" = 5.0000 disabled
++ SpinButton "Size" = "5.0" 5.0000 disabled
++ TextInput "Name" = ""
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 release Primary
+- Label "Count: 0"
++ Label "Count: 1"
+@end 6
+
+## click Button "Copy"
+@0
++ Button "+1"
++ Button "Copy"
++ Button "Edit"
++ CheckBox "On" = off
++ Label "Count: 0"
++ Label "Name"
++ Label "Size" = disabled
++ Slider "Size" = 5.0000 disabled
++ SpinButton "Size" = "5.0" 5.0000 disabled
++ TextInput "Name" = ""
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 release Primary
++ asked 1 = copy "0"
+@5
+- asked 1
+@end 6
+
+## click Button "Edit"
+@0
++ Button "+1"
++ Button "Copy"
++ Button "Edit"
++ CheckBox "On" = off
++ Label "Count: 0"
++ Label "Name"
++ Label "Size" = disabled
++ Slider "Size" = 5.0000 disabled
++ SpinButton "Size" = "5.0" 5.0000 disabled
++ TextInput "Name" = ""
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@5
++ Button "Edit" / Button "Reset"
++ Button "Edit" / Button "Undo"
+@end 6
+
+## click CheckBox "On"
+@0
++ Button "+1"
++ Button "Copy"
++ Button "Edit"
++ CheckBox "On" = off
++ Label "Count: 0"
++ Label "Name"
++ Label "Size" = disabled
++ Slider "Size" = 5.0000 disabled
++ SpinButton "Size" = "5.0" 5.0000 disabled
++ TextInput "Name" = ""
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 release Primary
+~ CheckBox "On" = on
+~ Label "Size"
+~ Slider "Size" = 5.0000
+~ SpinButton "Size" = "5.0" 5.0000
+@end 6
+
+## click TextInput "Name"
+@0
++ Button "+1"
++ Button "Copy"
++ Button "Edit"
++ CheckBox "On" = off
++ Label "Count: 0"
++ Label "Name"
++ Label "Size" = disabled
++ Slider "Size" = 5.0000 disabled
++ SpinButton "Size" = "5.0" 5.0000 disabled
++ TextInput "Name" = ""
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@1 pointer to 148 123
++ cursor = Text
+@3 press Primary
+~ TextInput "Name" = "" focused
+@end 6
+
+## count and reset from the menu
+@0
++ Button "+1"
++ Button "Copy"
++ Button "Edit"
++ CheckBox "On" = off
++ Label "Count: 0"
++ Label "Name"
++ Label "Size" = disabled
++ Slider "Size" = 5.0000 disabled
++ SpinButton "Size" = "5.0" 5.0000 disabled
++ TextInput "Name" = ""
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 release Primary
+- Label "Count: 0"
++ Label "Count: 1"
+@28 release Primary
+- Label "Count: 1"
++ Label "Count: 2"
+@53
++ Button "Edit" / Button "Reset"
++ Button "Edit" / Button "Undo"
+@58 release Primary
+- Label "Count: 2"
++ Label "Count: 0"
+@59
+- Button "Edit" / Button "Reset"
+- Button "Edit" / Button "Undo"
+@end 60
+
+## count and reset by key
+@0
++ Button "+1"
++ Button "Copy"
++ Button "Edit"
++ CheckBox "On" = off
++ Label "Count: 0"
++ Label "Name"
++ Label "Size" = disabled
++ Slider "Size" = 5.0000 disabled
++ SpinButton "Size" = "5.0" 5.0000 disabled
++ TextInput "Name" = ""
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 release Primary
+- Label "Count: 0"
++ Label "Count: 1"
+@28 release Primary
+- Label "Count: 1"
++ Label "Count: 2"
+@51
+- Label "Count: 2"
++ Label "Count: 0"
+@end 52
+
+## type a name
+@0
++ Button "+1"
++ Button "Copy"
++ Button "Edit"
++ CheckBox "On" = off
++ Label "Count: 0"
++ Label "Name"
++ Label "Size" = disabled
++ Slider "Size" = 5.0000 disabled
++ SpinButton "Size" = "5.0" 5.0000 disabled
++ TextInput "Name" = ""
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@1 pointer to TextInput "Name"
++ cursor = Text
+@3 press Primary
+~ TextInput "Name" = "" focused
+@5 Text("a")
+~ TextInput "Name" = "a" focused
+@6 Text("\"")
+~ TextInput "Name" = "a\"" focused
+@7 Text("b")
+~ TextInput "Name" = "a\"b" focused
+@8 Text(" ")
+~ TextInput "Name" = "a\"b " focused
+@9 Text("あ")
+~ TextInput "Name" = "a\"b あ" focused
+@10 key Backspace down, key Backspace up
+~ TextInput "Name" = "a\"b " focused
+@end 12
+
+## switch on and slide
+@0
++ Button "+1"
++ Button "Copy"
++ Button "Edit"
++ CheckBox "On" = off
++ Label "Count: 0"
++ Label "Name"
++ Label "Size" = disabled
++ Slider "Size" = 5.0000 disabled
++ SpinButton "Size" = "5.0" 5.0000 disabled
++ TextInput "Name" = ""
++ pan = 0.0000 0.0000
++ zoom = 1.0000
+@4 release Primary
+~ CheckBox "On" = on
+~ Label "Size"
+~ Slider "Size" = 5.0000
+~ SpinButton "Size" = "5.0" 5.0000
+@8 pointer toward Slider "Size" offset 30 0, 3 to go
+~ Slider "Size" = 6.1000
+~ SpinButton "Size" = "6.1" 6.1000
+@9 pointer toward Slider "Size" offset 30 0, 2 to go
+~ Slider "Size" = 7.2000
+~ SpinButton "Size" = "7.2" 7.2000
+@10 pointer toward Slider "Size" offset 30 0, 1 to go
+~ Slider "Size" = 8.5000
+~ SpinButton "Size" = "8.5" 8.5000
+@end 13
+

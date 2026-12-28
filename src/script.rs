@@ -1,0 +1,409 @@
+//! Input, frame by frame.
+
+use egui::accesskit::Role;
+use egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, TouchPhase, Vec2};
+use egui_kittest::Harness;
+
+use crate::calls::Call;
+use crate::effort::{Effort, Meter};
+use crate::seen::{Widget, widgets};
+
+/// A place on the screen: a position, or the middle of a widget by its name.
+///
+/// A widget is looked up when the script gets there, so it may be one that an earlier step
+/// opened.
+#[derive(Clone, Debug)]
+pub struct At {
+    place: Place,
+    offset: Vec2,
+    within: Option<Vec2>,
+}
+
+#[derive(Clone, Debug)]
+enum Place {
+    Pos(Pos2),
+    Widget { role: Option<Role>, name: String },
+}
+
+impl At {
+    /// The widget of this role and name, where the name alone is not enough.
+    pub fn role(role: Role, name: impl Into<String>) -> Self {
+        Self { place: Place::Widget { role: Some(role), name: name.into() }, offset: Vec2::ZERO, within: None }
+    }
+
+    /// This far from there.
+    pub fn offset(mut self, by: Vec2) -> Self {
+        self.offset += by;
+        self
+    }
+
+    /// How large the thing there is, for the [`Effort`]: what a canvas draws is no widget, so only
+    /// the script knows. For the end of a drag, how exactly it has to be hit.
+    pub fn within(mut self, size: impl Into<Vec2>) -> Self {
+        self.within = Some(size.into());
+        self
+    }
+
+    fn matching<'w, 'a>(&self, all: &'w [Widget<'a>]) -> Vec<&'w Widget<'a>> {
+        match &self.place {
+            Place::Pos(_) => Vec::new(),
+            Place::Widget { role, name } => {
+                all.iter().filter(|w| w.name == *name && role.is_none_or(|role| w.role == role)).collect()
+            }
+        }
+    }
+
+    /// Where it is, and its size where that is known.
+    fn find<State>(&self, harness: &Harness<'_, State>) -> (Pos2, Option<Vec2>) {
+        if let Place::Pos(pos) = self.place {
+            return (pos + self.offset, self.within);
+        }
+        let all = widgets(harness);
+        let mut found = self.matching(&all);
+        // A text next to a widget it names is not what is meant.
+        if found.len() > 1 && found.iter().filter(|w| w.role != Role::Label).count() == 1 {
+            found.retain(|w| w.role != Role::Label);
+        }
+        match found[..] {
+            [widget] => {
+                let size = (self.offset == Vec2::ZERO).then(|| widget.rect.size());
+                (widget.rect.center() + self.offset, self.within.or(size))
+            }
+            _ => panic!("{} widgets are {self}, not one. There are:\n{}", found.len(), listed(&all)),
+        }
+    }
+}
+
+fn listed(widgets: &[Widget<'_>]) -> String {
+    widgets.iter().map(|w| format!("  {}", w.key)).collect::<Vec<_>>().join("\n")
+}
+
+impl std::fmt::Display for At {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.place {
+            Place::Pos(pos) => write!(f, "{} {}", pos.x, pos.y)?,
+            Place::Widget { role: None, name } => write!(f, "{name:?}")?,
+            Place::Widget { role: Some(role), name } => write!(f, "{role:?} {name:?}")?,
+        }
+        if self.offset != Vec2::ZERO {
+            write!(f, " offset {} {}", self.offset.x, self.offset.y)?;
+        }
+        Ok(())
+    }
+}
+
+impl From<Pos2> for At {
+    fn from(pos: Pos2) -> Self {
+        Self { place: Place::Pos(pos), offset: Vec2::ZERO, within: None }
+    }
+}
+
+impl From<&str> for At {
+    fn from(name: &str) -> Self {
+        Self { place: Place::Widget { role: None, name: name.to_owned() }, offset: Vec2::ZERO, within: None }
+    }
+}
+
+#[derive(Clone, Debug)]
+enum Input {
+    Event(Event),
+    MoveTo(At),
+    MoveBy(Vec2),
+    /// Cover one of the `left` equal steps still to go to a place.
+    Toward {
+        at: At,
+        left: usize,
+    },
+    Button {
+        button: PointerButton,
+        pressed: bool,
+        modifiers: Modifiers,
+    },
+}
+
+impl std::fmt::Display for Input {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::MoveTo(at) => write!(f, "pointer to {at}"),
+            Self::MoveBy(by) => write!(f, "pointer by {} {}", by.x, by.y),
+            Self::Toward { at, left } => write!(f, "pointer toward {at}, {left} to go"),
+            Self::Button { button, pressed, .. } => {
+                write!(f, "{} {button:?}", if *pressed { "press" } else { "release" })
+            }
+            Self::Event(Event::Key { key, pressed, .. }) => {
+                write!(f, "key {key:?} {}", if *pressed { "down" } else { "up" })
+            }
+            Self::Event(Event::MouseWheel { unit, delta, phase, source, .. }) => {
+                write!(f, "wheel {} {} {unit:?} {phase:?} {source:?}", delta.x, delta.y)
+            }
+            Self::Event(event) => write!(f, "{event:?}"),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+enum Expect {
+    There(At),
+    Gone(At),
+    Call(String),
+    NoCall(String),
+}
+
+impl Expect {
+    fn met<State>(&self, harness: &Harness<'_, State>, calls: &mut Vec<Call>) -> bool {
+        match self {
+            Self::There(at) => !at.matching(&widgets(harness)).is_empty(),
+            Self::Gone(at) => at.matching(&widgets(harness)).is_empty(),
+            Self::Call(name) => {
+                let found = calls.iter().position(|call| call.is(name));
+                // What comes next has to be called after it.
+                found.map(|at| calls.drain(..=at)).is_some()
+            }
+            Self::NoCall(name) => !calls.iter().any(|call| call.is(name)),
+        }
+    }
+}
+
+impl std::fmt::Display for Expect {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::There(at) => write!(f, "{at} to be there"),
+            Self::Gone(at) => write!(f, "{at} to be gone"),
+            Self::Call(name) => write!(f, "{name} to be called"),
+            Self::NoCall(name) => write!(f, "{name} not to be called"),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+enum Step {
+    Frame(Vec<Input>),
+    Expect(Expect),
+}
+
+/// A script of input: what happens in each frame, and what is to come of it.
+///
+/// Every method but the `expect` ones adds at least one frame; what must happen in one and the same frame goes into
+/// [`Script::events`]. Two clicks one right after the other are a double click: [`Script::wait`]
+/// 20 frames between them for two single ones.
+#[derive(Clone, Debug, Default)]
+#[must_use]
+pub struct Script {
+    steps: Vec<Step>,
+    held: Modifiers,
+}
+
+impl Script {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn frame(mut self, input: Input) -> Self {
+        self.steps.push(Step::Frame(vec![input]));
+        self
+    }
+
+    /// The pointer resting at `at`.
+    pub fn move_to(self, at: impl Into<At>) -> Self {
+        // Two frames: egui hit-tests against the widgets of the frame before.
+        self.frame(Input::MoveTo(at.into())).wait(1)
+    }
+
+    /// The pointer moved by `by`.
+    pub fn move_by(self, by: Vec2) -> Self {
+        self.frame(Input::MoveBy(by))
+    }
+
+    /// `button` pressed where the pointer is.
+    pub fn press(self, button: PointerButton) -> Self {
+        let modifiers = self.held;
+        self.frame(Input::Button { button, pressed: true, modifiers })
+    }
+
+    /// `button` let go where the pointer is.
+    pub fn release(self, button: PointerButton) -> Self {
+        let modifiers = self.held;
+        self.frame(Input::Button { button, pressed: false, modifiers })
+    }
+
+    /// `button` pressed and let go where the pointer is.
+    pub fn click_button(self, button: PointerButton) -> Self {
+        self.press(button).release(button)
+    }
+
+    /// The pointer moved to `at`, and a click there.
+    pub fn click(self, at: impl Into<At>) -> Self {
+        self.move_to(at).click_button(PointerButton::Primary)
+    }
+
+    /// Press `button` where the pointer is, move by each of `steps`, and let go.
+    pub fn drag(self, button: PointerButton, steps: &[Vec2]) -> Self {
+        steps.iter().fold(self.press(button), |s, &step| s.move_by(step)).release(button)
+    }
+
+    /// Drag `from` one place `to` another with the primary button, in `frames` even steps.
+    pub fn drag_to(self, from: impl Into<At>, to: impl Into<At>, frames: usize) -> Self {
+        let at = to.into();
+        let pressed = self.move_to(from).press(PointerButton::Primary);
+        (1..=frames.max(1))
+            .rev()
+            .fold(pressed, |s, left| s.frame(Input::Toward { at: at.clone(), left }))
+            .release(PointerButton::Primary)
+    }
+
+    /// `modifiers` held from here on, until the next `hold`.
+    pub fn hold(mut self, modifiers: Modifiers) -> Self {
+        self.held = modifiers;
+        self.frame(Input::Event(Event::ModifiersChanged(modifiers)))
+    }
+
+    /// `key` pressed and let go.
+    pub fn key(self, key: egui::Key) -> Self {
+        let modifiers = self.held;
+        let event = |pressed| Event::Key { key, physical_key: None, pressed, repeat: false, modifiers };
+        self.events(vec![event(true), event(false)])
+    }
+
+    /// `text` typed, one character a frame, into whatever has the focus.
+    pub fn type_text(self, text: &str) -> Self {
+        text.chars().fold(self, |s, c| s.frame(Input::Event(Event::Text(c.to_string()))))
+    }
+
+    /// One scroll event.
+    pub fn wheel(self, source: MouseWheelSource, unit: MouseWheelUnit, phase: TouchPhase, delta: Vec2) -> Self {
+        let modifiers = self.held;
+        self.frame(Input::Event(Event::MouseWheel { unit, delta, phase, source, modifiers }))
+    }
+
+    /// Fingers put down, moved by each of `steps`, and lifted.
+    pub fn swipe(self, source: MouseWheelSource, steps: &[Vec2]) -> Self {
+        use MouseWheelUnit::Point;
+        let begun = self.wheel(source, Point, TouchPhase::Start, Vec2::ZERO);
+        let moved = steps.iter().fold(begun, |s, &step| s.wheel(source, Point, TouchPhase::Move, step));
+        moved.wheel(source, Point, TouchPhase::End, Vec2::ZERO)
+    }
+
+    /// A pinch by this factor.
+    pub fn zoom(self, by: f32) -> Self {
+        self.frame(Input::Event(Event::Zoom(by)))
+    }
+
+    /// One frame with all of `events`.
+    pub fn events(mut self, events: Vec<Event>) -> Self {
+        self.steps.push(Step::Frame(events.into_iter().map(Input::Event).collect()));
+        self
+    }
+
+    /// `frames` frames without input.
+    pub fn wait(mut self, frames: usize) -> Self {
+        self.steps.extend(std::iter::repeat_n(Step::Frame(Vec::new()), frames));
+        self
+    }
+
+    fn expected(mut self, expect: Expect) -> Self {
+        self.steps.push(Step::Expect(expect));
+        self
+    }
+
+    /// The widget must be there now, or come within the frames that the suite gives the UI to
+    /// [settle](crate::Suite::settle); the script goes on as soon as it is.
+    pub fn expect(self, widget: impl Into<At>) -> Self {
+        self.expected(Expect::There(named(widget)))
+    }
+
+    /// The widget must be gone, or go as soon.
+    pub fn expect_gone(self, widget: impl Into<At>) -> Self {
+        self.expected(Expect::Gone(named(widget)))
+    }
+
+    /// The function must have been called since the last call that was expected, or be called as
+    /// soon: several of these in a row are the order of the calls. By its name (`save`) or with
+    /// the arguments as the trace has them (`save(path="a")`). See [`Suite::calls`](crate::Suite::calls).
+    pub fn expect_call(self, function: &str) -> Self {
+        self.expected(Expect::Call(function.to_owned()))
+    }
+
+    /// The function must not have been called since the last call that was expected.
+    pub fn expect_no_call(self, function: &str) -> Self {
+        self.expected(Expect::NoCall(function.to_owned()))
+    }
+
+    /// Play it. `step` runs a frame that is given this input, and tells what was called in it.
+    pub(crate) fn play<'a, State>(
+        self,
+        patience: usize,
+        harness: &mut Harness<'a, State>,
+        mut step: impl FnMut(String, &mut Harness<'a, State>) -> Vec<Call>,
+    ) -> Effort {
+        // Before anything else, a hand rests on the mouse with the pointer in the middle.
+        let mut pointer =
+            harness.ctx.input(|i| i.pointer.latest_pos()).unwrap_or_else(|| harness.ctx.content_rect().center());
+        let mut meter = Meter::new(harness, pointer);
+        let mut calls = Vec::new();
+        for next in self.steps {
+            let frame = match next {
+                Step::Frame(frame) => frame,
+                Step::Expect(expect) => {
+                    let mut waited = 0;
+                    while !expect.met(harness, &mut calls) {
+                        assert!(
+                            waited < patience && !matches!(expect, Expect::NoCall(_)),
+                            "expected {expect}, but after {waited} more frames there are:\n{}\n\
+                             and since the last expected call were called:\n{}",
+                            listed(&widgets(harness)),
+                            calls.iter().map(|call| format!("  {}", call.text)).collect::<Vec<_>>().join("\n"),
+                        );
+                        waited += 1;
+                        calls.extend(step(format!("wait for {expect}"), harness));
+                    }
+                    continue;
+                }
+            };
+            let note = frame.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
+            let mut events = Vec::new();
+            for input in frame {
+                events.push(match input {
+                    Input::Event(event) => {
+                        if let Event::PointerMoved(pos) = event {
+                            pointer = pos;
+                            meter.aim_within(None);
+                        }
+                        event
+                    }
+                    Input::MoveTo(at) => {
+                        let (to, _) = at.find(harness);
+                        pointer = to;
+                        // Of a widget, egui tells better what can be hit.
+                        meter.aim_within(at.within);
+                        Event::PointerMoved(pointer)
+                    }
+                    Input::MoveBy(by) => {
+                        pointer += by;
+                        meter.aim_within(None);
+                        Event::PointerMoved(pointer)
+                    }
+                    Input::Toward { at, left } => {
+                        let (to, size) = at.find(harness);
+                        pointer += (to - pointer) / left as f32;
+                        meter.aim_within(size);
+                        Event::PointerMoved(pointer)
+                    }
+                    Input::Button { button, pressed, modifiers } => {
+                        Event::PointerButton { pos: pointer, button, pressed, modifiers }
+                    }
+                });
+            }
+            // Not `Harness::event`: that gives each event a frame of its own.
+            harness.input_mut().events.extend(events.iter().cloned());
+            calls.extend(step(note, harness));
+            meter.frame(&events, harness);
+        }
+        meter.finish()
+    }
+}
+
+fn named(widget: impl Into<At>) -> At {
+    let at = widget.into();
+    assert!(matches!(at.place, Place::Widget { .. }), "a widget is expected by its name, not at {at}");
+    at
+}
