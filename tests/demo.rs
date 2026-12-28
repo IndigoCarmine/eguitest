@@ -230,3 +230,52 @@ fn layout_is_told_when_asked_for() {
     suite(0.0).try_check(false).unwrap();
     assert!(suite(5.0).try_check(false).unwrap_err().contains("Button \"Here\" = at"));
 }
+
+/// Two menus and a button of one name, not in the order in which they are on the screen.
+fn alike() -> Harness<'static, Vec<&'static str>> {
+    let ui = |ui: &mut egui::Ui, clicked: &mut Vec<&'static str>| {
+        for (what, x, y, height) in
+            [("low", 10.0, 200.0, 20.0), ("right", 200.0, 20.0, 20.0), ("left", 10.0, 10.0, 40.0)]
+        {
+            let rect = egui::Rect::from_min_size(pos2(x, y), vec2(80.0, height));
+            if ui.put(rect, egui::Button::new("3D")).clicked() {
+                clicked.push(what);
+            }
+        }
+    };
+    harness().with_size([400.0, 400.0]).build_ui_state(ui, Vec::new())
+}
+
+#[test]
+fn one_of_several_alike_is_told_by_its_place() {
+    let mut app = alike();
+    let click = |n| Script::new().click(At::from("3D").nth(n)).wait(20);
+    let all = click(2).then(click(0)).then(click(1));
+    all.expect(At::from("3D").nth(2)).expect_gone(At::from("3D").nth(3)).run(&mut app);
+    assert_eq!(*app.state(), ["low", "left", "right"]);
+}
+
+#[test]
+#[should_panic(expected = "3 widgets are \"3D\", not one. Tell which by `At::role`, `At::nth` or an id.")]
+fn several_alike_panic() {
+    Script::new().click("3D").run(&mut alike());
+}
+
+#[test]
+#[should_panic(expected = "0 widgets are \"3D\" nth 3")]
+fn one_more_than_there_are_panics() {
+    Script::new().click(At::from("3D").nth(3)).run(&mut alike());
+}
+
+/// Cmd is the command key on a Mac, and Ctrl is not.
+#[test]
+fn an_app_can_be_told_that_it_is_on_a_mac() {
+    let ui = |ui: &mut egui::Ui, heard: &mut Vec<String>| {
+        if ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::R)) {
+            heard.push(format!("{:?} {}", ui.ctx().os(), ui.input(|i| i.modifiers.mac_cmd)));
+        }
+    };
+    let mut app = harness().with_os(egui::os::OperatingSystem::Mac).build_ui_state(ui, Vec::new());
+    Script::new().hold(scripts::CMD).key(Key::R).hold(Modifiers::NONE).run(&mut app);
+    assert_eq!(*app.state(), ["Mac true"]);
+}

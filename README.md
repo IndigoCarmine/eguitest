@@ -2,11 +2,11 @@
 
 > [!WARNING]
 > **試験的な実装です。ほかのプロジェクトで使うことは、あまりお勧めしません。**
-> API や記録ファイルの形式は、予告なく変わります。動作の保証やサポートはなく、確認したのは Linux だけです。
+> API や記録ファイルの形式は、予告なく変わります。動作の保証やサポートはなく、確認したのは Linux と macOS だけです。
 >
 > **This is an experiment, and not recommended for use in your projects.**
 > The API and the format of the traces may change without notice. There is no support, and it has
-> been tried on Linux only.
+> been tried on Linux and macOS only.
 
 egui の UI の**動作**が変わっていないかを自動テストするライブラリです。
 
@@ -63,6 +63,12 @@ fn the_ui_behaves_as_recorded() {
 1. **初回**は記録ファイルを作って失敗します。中身が正しい動作か確かめて、コミットしてください。
 2. **2 回目から**は記録と比べます。
 3. **意図して動作を変えたとき**は `EGUITEST_UPDATE=1 cargo test` で更新し、`git diff` で変わった所を確かめます。
+   `EGUITEST_UPDATE=ui` のように記録ファイルの名前（拡張子なし、`,` で複数）を書くと、それだけを更新します。
+
+> [!WARNING]
+> `EGUITEST_UPDATE=1` は、**そのとき実行した全部のテストの記録**を書き換えます。
+> `cargo test` に名前を複数渡すと、そのどれかに合うテストが全部動きます。別の OS で作った記録など、
+> 変えたくないものがあるときは、ファイルの名前で指定してください。
 
 失敗すると、最初に食い違ったフレームと、そのときの入力が出ます。
 
@@ -184,6 +190,9 @@ suite.play("compute", start(), Script::new().click("Compute").wait_for("Result: 
   少し遅れて現れるものには、結果を待つ `wait_for` を使ってください。
 - 待っている間のコピーの要求や関数の呼び出しも記録しません。`expect_call` では確かめられます。
 - `expect` は今までどおり、待ったフレームも比べます。UI だけで決まる動きにはこちらを使います。
+- 途中のあちこちに別スレッドの結果が出るときは、`.end_only(true)` で各台本の**最後の状態だけ**を記録して比べます。
+  台本の最後のほうに、最後に出るものを待つ `wait_for` を書いてください。
+  途中の動きの違いは見つからなくなるので、そのための `Suite` を分けて使います。
 - `leave_out` で外したものは、変わっても気づけません。外すのは最小限にしてください。
 
 ## 操作を目で見る
@@ -377,12 +386,31 @@ cargo test -p memo effort -- --nocapture           # 手間の表を表示
 | その他 | `wait(frames)`、`events(vec![..])`（1 フレームに複数の入力） |
 
 場所には `At::id("save")` も使えます。
-同じ名前のウィジェットが複数あるときは `At::role(Role::Button, "名前")` か位置で指定します。
+同じ名前のウィジェットが複数あるときは、種類で `At::role(Role::Button, "名前")`、
+または並び順で `At::from("名前").nth(0)`（上から、同じ高さなら左から、0 で始まる）と指定します。
+配置が変わると並び順も変わるので、アプリを直せるなら ID が確実です。
+
+座標 `pos2(x, y)` は、キャンバスの中など、ウィジェットのない場所だけに使ってください。
+OS が違うとメニューの位置がずれ、隣のものを押すことがあります。
 
 出来合いの台本もあります。
 `scripts::mouse(at)`（ホイールと各ボタン）、`scripts::trackpad(at)`（スワイプとピンチ）、
 `scripts::keys(..)`（キーと修飾キーの総当たり）、
 `scripts::every_click(&harness)`、`every_click_but`、`every_click_after`。
+
+## OS の違い
+
+- ハーネスは、どの OS の上でも自分を Linux（`OperatingSystem::Nix`）と名乗ります。同じ記録を使うためです。
+  **Mac の上でテストが通っても、Mac での Cmd の操作を確かめたことにはなりません。**
+- Mac としての動作は、次のように試します。`scripts::CTRL` は Windows と Linux の Ctrl です。
+
+  ```rust,ignore
+  let mac = harness().with_os(egui::os::OperatingSystem::Mac).build_ui_state(ui, App::default());
+  suite.play("undo on a Mac", mac, Script::new().hold(scripts::CMD).key(Key::Z).hold(Modifiers::NONE));
+  ```
+
+- アプリが `cfg!(target_os = ..)` で変えている所は、名乗りでは変わりません。
+- PC に入っているフォントの一覧のように、機械ごとに違うものは記録に合いません。テスト用に固定してください。
 
 ## 見つけられないもの
 

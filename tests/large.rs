@@ -108,6 +108,30 @@ fn a_wait_for_what_is_there_already_counts_the_same() {
     play(Script::new().wait(1).click("+"), false).unwrap();
 }
 
+/// The result comes into the frames after the click, or only after them.
+#[test]
+fn only_the_end_is_compared_when_asked_for() {
+    let file = "large-end.txt";
+    let play = |change: Change, early, end_only, update| {
+        let mut suite = suite(file).end_only(end_only);
+        let (come, frames) = (Script::new().wait_for(change.result), Script::new().wait(6));
+        let way = if early { come.then(frames) } else { frames.then(come) };
+        suite.play("compute", start(change), Script::new().click("Compute").then(way).click("+"));
+        suite.try_check(update)
+    };
+    let slow = Change { millis: 100, ..NONE };
+    play(slow, true, false, true).unwrap();
+    assert!(play(slow, false, false, false).unwrap_err().contains("only the way there differs"));
+
+    play(slow, true, true, true).unwrap();
+    play(slow, true, true, false).unwrap();
+    play(slow, false, true, false).unwrap();
+    let wrong = play(Change { result: "41", ..slow }, false, true, false).unwrap_err();
+    assert!(wrong.contains("- Label \"42\"") && wrong.contains("+ Label \"41\""), "{wrong}");
+    let wrong = play(Change { step: 2, ..slow }, false, true, false).unwrap_err();
+    assert!(wrong.contains("+ Label \"Count: 2\""), "{wrong}");
+}
+
 #[test]
 #[should_panic(expected = "s and ")]
 fn a_wait_in_vain_ends_and_tells_what_there_is() {

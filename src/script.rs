@@ -19,6 +19,8 @@ pub struct At {
     place: Place,
     offset: Vec2,
     within: Option<Vec2>,
+    /// Which of those alike.
+    nth: Option<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -31,17 +33,31 @@ enum Place {
 impl At {
     /// The widget with this id for tests (see [`TestId`](crate::TestId)), whatever it is called.
     pub fn id(id: impl Into<String>) -> Self {
-        Self { place: Place::Id(id.into()), offset: Vec2::ZERO, within: None }
+        Self { place: Place::Id(id.into()), offset: Vec2::ZERO, within: None, nth: None }
     }
 
     /// The widget of this role and name, where the name alone is not enough.
     pub fn role(role: Role, name: impl Into<String>) -> Self {
-        Self { place: Place::Widget { role: Some(role), name: name.into() }, offset: Vec2::ZERO, within: None }
+        Self {
+            place: Place::Widget { role: Some(role), name: name.into() },
+            offset: Vec2::ZERO,
+            within: None,
+            nth: None,
+        }
     }
 
     /// This far from there.
     pub fn offset(mut self, by: Vec2) -> Self {
         self.offset += by;
+        self
+    }
+
+    /// Of several widgets it may be, the one with `n` before it, from the top down and from left to
+    /// right on a line: a menu and a button of one name, say.
+    ///
+    /// Which one that is changes with the layout. An id ([`TestId`](crate::TestId)) does not.
+    pub fn nth(mut self, n: usize) -> Self {
+        self.nth = Some(n);
         self
     }
 
@@ -53,6 +69,20 @@ impl At {
     }
 
     fn matching<'w, 'a>(&self, all: &'w [Widget<'a>]) -> Vec<&'w Widget<'a>> {
+        let mut alike = self.alike(all);
+        if let Some(n) = self.nth {
+            // By the middle, to the point: those on a line may differ in height.
+            let place = |w: &Widget<'_>| (w.rect.center().y.round(), w.rect.center().x);
+            alike.sort_by(|a, b| {
+                let ((a_y, a_x), (b_y, b_x)) = (place(a), place(b));
+                a_y.total_cmp(&b_y).then(a_x.total_cmp(&b_x))
+            });
+            alike = alike.into_iter().skip(n).take(1).collect();
+        }
+        alike
+    }
+
+    fn alike<'w, 'a>(&self, all: &'w [Widget<'a>]) -> Vec<&'w Widget<'a>> {
         match &self.place {
             Place::Pos(_) => Vec::new(),
             Place::Id(id) => all.iter().filter(|w| w.id.as_ref() == Some(id)).collect(),
@@ -78,7 +108,10 @@ impl At {
                 let size = (self.offset == Vec2::ZERO).then(|| widget.rect.size());
                 (widget.rect.center() + self.offset, self.within.or(size))
             }
-            _ => panic!("{} widgets are {self}, not one. There are:\n{}", found.len(), listed(&all)),
+            _ => {
+                let hint = if found.len() > 1 { " Tell which by `At::role`, `At::nth` or an id." } else { "" };
+                panic!("{} widgets are {self}, not one.{hint} There are:\n{}", found.len(), listed(&all))
+            }
         }
     }
 }
@@ -99,6 +132,9 @@ impl std::fmt::Display for At {
             Place::Widget { role: None, name } => write!(f, "{name:?}")?,
             Place::Widget { role: Some(role), name } => write!(f, "{role:?} {name:?}")?,
         }
+        if let Some(n) = self.nth {
+            write!(f, " nth {n}")?;
+        }
         if self.offset != Vec2::ZERO {
             write!(f, " offset {} {}", self.offset.x, self.offset.y)?;
         }
@@ -108,13 +144,13 @@ impl std::fmt::Display for At {
 
 impl From<Pos2> for At {
     fn from(pos: Pos2) -> Self {
-        Self { place: Place::Pos(pos), offset: Vec2::ZERO, within: None }
+        Self { place: Place::Pos(pos), offset: Vec2::ZERO, within: None, nth: None }
     }
 }
 
 impl From<&str> for At {
     fn from(name: &str) -> Self {
-        Self { place: Place::Widget { role: None, name: name.to_owned() }, offset: Vec2::ZERO, within: None }
+        Self { place: Place::Widget { role: None, name: name.to_owned() }, offset: Vec2::ZERO, within: None, nth: None }
     }
 }
 

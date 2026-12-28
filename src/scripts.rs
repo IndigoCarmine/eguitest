@@ -14,6 +14,10 @@ use crate::seen::{Widget, widgets_but};
 /// Ctrl as Windows and Linux have it: the command key too.
 pub const CTRL: Modifiers = Modifiers { ctrl: true, command: true, ..Modifiers::NONE };
 
+/// Cmd as a Mac has it. Tell the app that it is on one, too, where it asks:
+/// `harness().with_os(egui::os::OperatingSystem::Mac)`.
+pub const CMD: Modifiers = Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE };
+
 /// A click on each widget there is at the start that takes one.
 ///
 /// Those in the middle of which is off the screen are left out. One scrolled out of sight within

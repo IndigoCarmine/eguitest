@@ -1,7 +1,7 @@
 //! Scripts played and compared with a file.
 
 use std::fmt::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use egui::ViewportId;
@@ -14,7 +14,10 @@ use crate::script::{Limits, Script};
 use crate::seen::{Seen, Widget, repaint_causes, see_calls, see_output, see_widgets};
 use crate::trace::{Frame, Trace, compare, read, report, write};
 
-/// Set to anything but `0`, the tests record what differs instead of failing.
+/// Set to `1` or `all`, the tests record what differs instead of failing.
+///
+/// Set to the name of a trace file (`ui` for `tests/traces/ui.txt`), or to several with commas
+/// between them, only those are recorded, whatever other tests run too: these compare as ever.
 pub const UPDATE_ENV_VAR: &str = "EGUITEST_UPDATE";
 
 /// Set to anything but `0`, another name of a widget that has an id is no failure: for CI, say.
@@ -22,6 +25,15 @@ pub const IGNORE_NAMES_ENV_VAR: &str = "EGUITEST_IGNORE_NAMES";
 
 fn set(variable: &str) -> bool {
     std::env::var_os(variable).is_some_and(|v| !v.is_empty() && v != "0")
+}
+
+/// Whether `asked`, the value of [`UPDATE_ENV_VAR`], is for the trace file at `path`.
+fn updates(asked: &str, path: &Path) -> bool {
+    match asked.trim() {
+        "" | "0" => false,
+        "1" | "all" | "true" | "yes" => true,
+        names => path.file_stem().is_some_and(|stem| names.split(',').any(|name| stem == name.trim())),
+    }
 }
 
 type Observer<State> = Box<dyn Fn(&State, &mut Seen)>;
@@ -37,6 +49,7 @@ pub struct Suite<State = ()> {
     traces: Vec<Trace>,
     observer: Option<Observer<State>>,
     widgets: bool,
+    end_only: bool,
     left_out: Vec<LeaveOut>,
     layout: bool,
     tolerance: f64,
@@ -62,6 +75,7 @@ impl<State> Suite<State> {
             traces: Vec::new(),
             observer: None,
             widgets: true,
+            end_only: false,
             left_out: Vec::new(),
             layout: false,
             tolerance: 2e-3,
@@ -95,6 +109,16 @@ impl<State> Suite<State> {
     /// Whether to note the widgets (yes by default).
     pub fn widgets(mut self, widgets: bool) -> Self {
         self.widgets = widgets;
+        self
+    }
+
+    /// Whether to record and compare only how each script ends, not the way there (no by default):
+    /// for what a thread brings in at some frame that is another each time.
+    ///
+    /// End such a script with [`Script::wait_for`] what comes last. What is asked of the system and
+    /// which functions are called is noted for each frame, so of these only the last ones are left.
+    pub fn end_only(mut self, end_only: bool) -> Self {
+        self.end_only = end_only;
         self
     }
 
@@ -248,6 +272,9 @@ impl<State> Suite<State> {
                 last.seen.num(&format!("effort {what}"), [number]);
             }
         }
+        if self.end_only {
+            frames.drain(..frames.len() - 1);
+        }
         self.efforts.push((name.clone(), effort));
         self.traces.push(Trace { name, frames });
         harness
@@ -287,7 +314,8 @@ impl<State> Suite<State> {
     /// With [`UPDATE_ENV_VAR`] set, the file is brought up to date instead.
     #[track_caller]
     pub fn check(self) {
-        let update = set(UPDATE_ENV_VAR);
+        let asked = std::env::var(UPDATE_ENV_VAR).unwrap_or_default();
+        let update = updates(&asked, &self.path);
         if let Err(wrong) = self.try_check(update) {
             panic!("{wrong}");
         }
@@ -357,7 +385,8 @@ impl<State> Suite<State> {
         } else {
             Err(format!(
                 "the UI no longer behaves as recorded in {path}:\n\n{wrong}\
-                 If it is meant to, run the tests with {UPDATE_ENV_VAR}=1 and look at the diff."
+                 If it is meant to, run the tests with {UPDATE_ENV_VAR}={} and look at the diff.",
+                self.path.file_stem().unwrap_or_default().display()
             ))
         }
     }
@@ -375,6 +404,23 @@ impl<State> Drop for Suite<State> {
     fn drop(&mut self) {
         if !self.checked && !std::thread::panicking() {
             panic!("the suite of {} was not checked: call `check`", self.path.display());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_update_is_of_all_files_or_of_those_named() {
+        let path = Path::new("/app/tests/traces/canvas.txt");
+        for all in ["1", "all", "true", "yes", "canvas", "ui,canvas", "ui, canvas "] {
+            assert!(updates(all, path), "{all:?}");
+        }
+        // Part of a name is not enough: `canvas` is not to record `canvas_mouse` too.
+        for not in ["", "0", "ui", "can", "canvas_mouse", "ui,", "canvas.txt.bak"] {
+            assert!(!updates(not, path), "{not:?}");
         }
     }
 }
