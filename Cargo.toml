@@ -1,0 +1,20 @@
+[package]
+name = "eguitest"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Records how an egui UI behaves, frame by frame, and tests that it still does"
+publish = false
+
+[features]
+# Test a whole `eframe::App` (`HarnessBuilder::build_eframe`).
+eframe = ["egui_kittest/eframe"]
+
+[dependencies]
+# Fonts, so that there is a layout to click in whatever the tested crate turns on.
+egui = { version = "0.37", features = ["default_fonts"] }
+egui_kittest = "0.37"
+
+# Laying out text without optimization is most of the time a test takes.
+[profile.dev.package."*"]
+opt-level = 2

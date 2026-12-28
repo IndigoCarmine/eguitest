@@ -1,0 +1,220 @@
+//! Scripts played and compared with a file.
+
+use std::fmt::Write as _;
+use std::path::PathBuf;
+use std::time::Duration;
+
+use egui::ViewportId;
+use egui_kittest::Harness;
+
+use crate::script::Script;
+use crate::seen::{Seen, see_output, see_widgets};
+use crate::trace::{Frame, Trace, compare, read, write};
+
+/// Set to anything but `0`, the tests record what differs instead of failing.
+pub const UPDATE_ENV_VAR: &str = "EGUITEST_UPDATE";
+
+type Observer<State> = Box<dyn Fn(&State, &mut Seen)>;
+
+/// The scripts of one trace file.
+///
+/// [`Suite::check`] must be called at the end; a suite dropped without it panics, since it would
+/// have tested nothing.
+#[must_use]
+pub struct Suite<State = ()> {
+    path: PathBuf,
+    traces: Vec<Trace>,
+    observer: Option<Observer<State>>,
+    widgets: bool,
+    layout: bool,
+    tolerance: f64,
+    settle: usize,
+    checked: bool,
+}
+
+impl<State> Suite<State> {
+    /// The suite recorded in `file` of the crate at `root` (its `env!("CARGO_MANIFEST_DIR")`).
+    pub fn new(root: &str, file: &str) -> Self {
+        Self {
+            path: std::path::Path::new(root).join(file),
+            traces: Vec::new(),
+            observer: None,
+            widgets: true,
+            layout: false,
+            tolerance: 2e-3,
+            settle: 60,
+            checked: false,
+        }
+    }
+
+    /// Note this of the app's state after each frame too: what a canvas shows, say, which is no
+    /// widget and so not seen otherwise.
+    pub fn observe(mut self, observer: impl Fn(&State, &mut Seen) + 'static) -> Self {
+        self.observer = Some(Box::new(observer));
+        self
+    }
+
+    /// Whether to note the widgets (yes by default).
+    pub fn widgets(mut self, widgets: bool) -> Self {
+        self.widgets = widgets;
+        self
+    }
+
+    /// Whether to note where the widgets are, and how large (no by default).
+    pub fn layout(mut self, layout: bool) -> Self {
+        self.layout = layout;
+        self
+    }
+
+    /// How much numbers may differ (0.002 by default): the recorded ones are rounded, and `exp`
+    /// is not the same to the last bit on every OS.
+    pub fn tolerance(mut self, tolerance: f64) -> Self {
+        self.tolerance = tolerance;
+        self
+    }
+
+    /// After a script, go on for as long as the UI wants to repaint at once, but at most for this
+    /// many frames (60 by default).
+    pub fn settle(mut self, frames: usize) -> Self {
+        self.settle = frames;
+        self
+    }
+
+    /// Play `script` and note what it does. The harness comes back, for further checks.
+    ///
+    /// # Panics
+    /// When there is a script of this name already, or a widget the script names is not there.
+    pub fn play<'a>(
+        &mut self,
+        name: impl Into<String>,
+        mut harness: Harness<'a, State>,
+        script: Script,
+    ) -> Harness<'a, State> {
+        let name = name.into();
+        assert!(!name.contains(['\n', '\r']), "the name of a script is one line: {name:?}");
+        assert!(self.traces.iter().all(|trace| trace.name != name), "two scripts are named {name:?}");
+        let mut frames = vec![self.frame(String::new(), &harness)];
+        script.play(&mut harness, |note, harness| frames.push(self.frame(note, harness)));
+        for _ in 0..self.settle {
+            let root = harness.output().viewport_output.get(&ViewportId::ROOT);
+            if root.is_none_or(|root| root.repaint_delay > Duration::ZERO) {
+                break;
+            }
+            harness.step();
+            frames.push(self.frame(String::new(), &harness));
+        }
+        self.traces.push(Trace { name, frames });
+        harness
+    }
+
+    /// Play each of `scripts` to a harness of its own.
+    ///
+    /// # Panics
+    /// As [`Suite::play`].
+    pub fn play_all<'a>(
+        &mut self,
+        scripts: impl IntoIterator<Item = (String, Script)>,
+        mut harness: impl FnMut() -> Harness<'a, State>,
+    ) {
+        for (name, script) in scripts {
+            self.play(name, harness(), script);
+        }
+    }
+
+    fn frame(&self, note: String, harness: &Harness<'_, State>) -> Frame {
+        let mut seen = Seen::default();
+        if let Some(observer) = &self.observer {
+            observer(harness.state(), &mut seen);
+        }
+        if self.widgets {
+            see_widgets(harness, self.layout, &mut seen);
+        }
+        see_output(harness, &mut seen);
+        Frame { note, seen }
+    }
+
+    /// Compare what was played with the file.
+    ///
+    /// # Panics
+    /// When they differ, or when there was no such file: it is recorded then, to be looked at.
+    /// With [`UPDATE_ENV_VAR`] set, the file is brought up to date instead.
+    #[track_caller]
+    pub fn check(self) {
+        let update = std::env::var_os(UPDATE_ENV_VAR).is_some_and(|v| !v.is_empty() && v != "0");
+        if let Err(wrong) = self.try_check(update) {
+            panic!("{wrong}");
+        }
+    }
+
+    /// As [`Suite::check`], with the difference as an error and `update` in place of the variable.
+    ///
+    /// # Errors
+    /// Where [`Suite::check`] panics.
+    pub fn try_check(mut self, update: bool) -> Result<(), String> {
+        self.checked = true;
+        let path = self.path.display();
+        let recorded = match std::fs::read_to_string(&self.path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                self.save(&self.traces)?;
+                return if update {
+                    Ok(())
+                } else {
+                    Err(format!("{path} did not exist and has been recorded: look at it, then run the test again"))
+                };
+            }
+            Err(e) => return Err(format!("{path}: {e}")),
+        };
+        let recorded = match read(&recorded) {
+            Ok(recorded) => recorded,
+            Err(_) if update => Vec::new(),
+            Err(e) => return Err(format!("{path}: {e}")),
+        };
+
+        let mut wrong = String::new();
+        let mut updated = Vec::new();
+        for now in &self.traces {
+            let Some(before) = recorded.iter().find(|trace| trace.name == now.name) else {
+                let _ = writeln!(wrong, "## {}\nnot recorded yet\n", now.name);
+                updated.push(now.clone());
+                continue;
+            };
+            if let Some(told) = compare(before, now, self.tolerance) {
+                let _ = writeln!(wrong, "{told}");
+                updated.push(now.clone());
+            } else {
+                // As it was: numbers within the tolerance are no change to look at.
+                updated.push(before.clone());
+            }
+        }
+        for gone in recorded.iter().filter(|trace| self.traces.iter().all(|now| now.name != trace.name)) {
+            let _ = writeln!(wrong, "## {}\nrecorded, but no longer played\n", gone.name);
+        }
+        if wrong.is_empty() {
+            Ok(())
+        } else if update {
+            self.save(&updated)
+        } else {
+            Err(format!(
+                "the UI no longer behaves as recorded in {path}:\n\n{wrong}\
+                 If it is meant to, run the tests with {UPDATE_ENV_VAR}=1 and look at the diff."
+            ))
+        }
+    }
+
+    fn save(&self, traces: &[Trace]) -> Result<(), String> {
+        let told = |e: std::io::Error| format!("{}: {e}", self.path.display());
+        if let Some(dir) = self.path.parent() {
+            std::fs::create_dir_all(dir).map_err(told)?;
+        }
+        std::fs::write(&self.path, write(traces)).map_err(told)
+    }
+}
+
+impl<State> Drop for Suite<State> {
+    fn drop(&mut self) {
+        if !self.checked && !std::thread::panicking() {
+            panic!("the suite of {} was not checked: call `check`", self.path.display());
+        }
+    }
+}
