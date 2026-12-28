@@ -18,19 +18,7 @@
 @end 6
 
 ## click Button "Copy"
-@0
-+ Button "+1"
-+ Button "Copy"
-+ Button "Edit"
-+ CheckBox "On" = off
-+ Label "Count: 0"
-+ Label "Name"
-+ Label "Size" = disabled
-+ Slider "Size" = 5.0000 disabled
-+ SpinButton "Size" = "5.0" 5.0000 disabled
-+ TextInput "Name" = ""
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as click Button "+1"
 @4 release Primary
 + asked 1 = copy "0"
 @5
@@ -38,38 +26,14 @@
 @end 6
 
 ## click Button "Edit"
-@0
-+ Button "+1"
-+ Button "Copy"
-+ Button "Edit"
-+ CheckBox "On" = off
-+ Label "Count: 0"
-+ Label "Name"
-+ Label "Size" = disabled
-+ Slider "Size" = 5.0000 disabled
-+ SpinButton "Size" = "5.0" 5.0000 disabled
-+ TextInput "Name" = ""
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as click Button "+1"
 @5
 + Button "Edit" / Button "Reset"
 + Button "Edit" / Button "Undo"
 @end 6
 
 ## click CheckBox "On"
-@0
-+ Button "+1"
-+ Button "Copy"
-+ Button "Edit"
-+ CheckBox "On" = off
-+ Label "Count: 0"
-+ Label "Name"
-+ Label "Size" = disabled
-+ Slider "Size" = 5.0000 disabled
-+ SpinButton "Size" = "5.0" 5.0000 disabled
-+ TextInput "Name" = ""
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as click Button "+1"
 @4 release Primary
 ~ CheckBox "On" = on
 ~ Label "Size"
@@ -78,19 +42,7 @@
 @end 6
 
 ## click TextInput "Name"
-@0
-+ Button "+1"
-+ Button "Copy"
-+ Button "Edit"
-+ CheckBox "On" = off
-+ Label "Count: 0"
-+ Label "Name"
-+ Label "Size" = disabled
-+ Slider "Size" = 5.0000 disabled
-+ SpinButton "Size" = "5.0" 5.0000 disabled
-+ TextInput "Name" = ""
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as click Button "+1"
 @1 pointer to 148 123
 + cursor = Text
 @3 press Primary
@@ -98,19 +50,7 @@
 @end 6
 
 ## count and reset from the menu
-@0
-+ Button "+1"
-+ Button "Copy"
-+ Button "Edit"
-+ CheckBox "On" = off
-+ Label "Count: 0"
-+ Label "Name"
-+ Label "Size" = disabled
-+ Slider "Size" = 5.0000 disabled
-+ SpinButton "Size" = "5.0" 5.0000 disabled
-+ TextInput "Name" = ""
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as click Button "+1"
 @4 release Primary
 - Label "Count: 0"
 + Label "Count: 1"
@@ -129,19 +69,7 @@
 @end 60
 
 ## count and reset by key
-@0
-+ Button "+1"
-+ Button "Copy"
-+ Button "Edit"
-+ CheckBox "On" = off
-+ Label "Count: 0"
-+ Label "Name"
-+ Label "Size" = disabled
-+ Slider "Size" = 5.0000 disabled
-+ SpinButton "Size" = "5.0" 5.0000 disabled
-+ TextInput "Name" = ""
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as click Button "+1"
 @4 release Primary
 - Label "Count: 0"
 + Label "Count: 1"
@@ -154,19 +82,7 @@
 @end 52
 
 ## type a name
-@0
-+ Button "+1"
-+ Button "Copy"
-+ Button "Edit"
-+ CheckBox "On" = off
-+ Label "Count: 0"
-+ Label "Name"
-+ Label "Size" = disabled
-+ Slider "Size" = 5.0000 disabled
-+ SpinButton "Size" = "5.0" 5.0000 disabled
-+ TextInput "Name" = ""
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as click Button "+1"
 @1 pointer to TextInput "Name"
 + cursor = Text
 @3 press Primary
@@ -186,19 +102,7 @@
 @end 12
 
 ## switch on and slide
-@0
-+ Button "+1"
-+ Button "Copy"
-+ Button "Edit"
-+ CheckBox "On" = off
-+ Label "Count: 0"
-+ Label "Name"
-+ Label "Size" = disabled
-+ Slider "Size" = 5.0000 disabled
-+ SpinButton "Size" = "5.0" 5.0000 disabled
-+ TextInput "Name" = ""
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as click Button "+1"
 @4 release Primary
 ~ CheckBox "On" = on
 ~ Label "Size"

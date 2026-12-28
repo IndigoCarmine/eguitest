@@ -1,5 +1,7 @@
 //! Input, frame by frame.
 
+use std::time::{Duration, Instant};
+
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, TouchPhase, Vec2};
 use egui_kittest::Harness;
@@ -204,7 +206,24 @@ impl std::fmt::Display for Expect {
 enum Step {
     Frame(Vec<Input>),
     Expect(Expect),
+    /// Until it is so, however many frames that takes.
+    Wait(Expect),
     Part(String, Vec<Step>),
+}
+
+/// How long a script waits for things.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Limits {
+    /// Frames, for what the UI does by itself.
+    pub frames: usize,
+    /// Time, for what a thread does.
+    pub wait: Duration,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self { frames: 60, wait: Duration::from_secs(30) }
+    }
 }
 
 /// The steps one after another, each with the parts it is in: `log in / password`.
@@ -427,12 +446,49 @@ impl Script {
         self.expected(Expect::NoCall(function.to_owned()))
     }
 
+    /// Wait until the widget is there, for as long as it takes: for a thread that computes
+    /// something, which is done after another number of frames every time.
+    ///
+    /// The frames until then are played, but neither recorded nor compared, nor is what is asked of
+    /// the system or called in them ([`Script::expect_call`] knows of the calls). One frame with
+    /// the widget is recorded, always the same number then. Where the UI itself is to take a
+    /// certain number of frames, use [`Script::expect`].
+    ///
+    /// Put it right after what begins the work: what the thread changes in a recorded frame before
+    /// is compared. The test fails after a time by the clock:
+    /// [`Suite::patience`](crate::Suite::patience).
+    pub fn wait_for(mut self, widget: impl Into<At>) -> Self {
+        self.steps.push(Step::Wait(Expect::There(named(widget))));
+        self
+    }
+
+    /// As [`Script::wait_for`], until the widget is gone. If it may not have come yet, wait for
+    /// what comes in its place instead.
+    pub fn wait_until_gone(mut self, widget: impl Into<At>) -> Self {
+        self.steps.push(Step::Wait(Expect::Gone(named(widget))));
+        self
+    }
+
+    /// Play it without a [`Suite`](crate::Suite), recording and comparing nothing: to bring the
+    /// harness to where other scripts start. It ends with the last step, without settling, and
+    /// the functions called are not known.
+    ///
+    /// # Panics
+    /// When a widget it names is not there, or something it expects does not come.
+    pub fn run<State>(self, harness: &mut Harness<'_, State>) -> Effort {
+        self.play(Limits::default(), harness, |_, harness| {
+            harness.step();
+            Vec::new()
+        })
+    }
+
     /// Play it. `step` runs a frame that is given this input, and tells what was called in it.
+    /// Without a note, the frame is not to be recorded.
     pub(crate) fn play<'a, State>(
         self,
-        patience: usize,
+        limits: Limits,
         harness: &mut Harness<'a, State>,
-        mut step: impl FnMut(String, &mut Harness<'a, State>) -> Vec<Call>,
+        mut step: impl FnMut(Option<String>, &mut Harness<'a, State>) -> Vec<Call>,
     ) -> Effort {
         // Before anything else, a hand rests on the mouse with the pointer in the middle.
         let mut pointer =
@@ -451,15 +507,31 @@ impl Script {
                     let mut waited = 0;
                     while !expect.met(harness, &mut calls) {
                         assert!(
-                            waited < patience && !matches!(expect, Expect::NoCall(_)),
-                            "{part}expected {expect}, but after {waited} more frames there are:\n{}\n\
-                             and since the last expected call were called:\n{}",
-                            listed(&widgets(harness)),
-                            calls.iter().map(|call| format!("  {}", call.text)).collect::<Vec<_>>().join("\n"),
+                            waited < limits.frames && !matches!(expect, Expect::NoCall(_)),
+                            "{part}expected {expect}, but after {waited} more frames there are:\n{}",
+                            there_is(harness, &calls),
                         );
                         waited += 1;
-                        calls.extend(step(format!("{part}wait for {expect}"), harness));
+                        calls.extend(step(Some(format!("{part}wait for {expect}")), harness));
                     }
+                    continue;
+                }
+                Step::Wait(expect) => {
+                    let since = Instant::now();
+                    let mut frames = 0;
+                    while !expect.met(harness, &mut calls) {
+                        assert!(
+                            since.elapsed() < limits.wait,
+                            "{part}waited for {expect}, but after {:.1} s and {frames} frames there are:\n{}",
+                            since.elapsed().as_secs_f32(),
+                            there_is(harness, &calls),
+                        );
+                        std::thread::sleep(Duration::from_millis(2));
+                        frames += 1;
+                        calls.extend(step(None, harness));
+                    }
+                    // Even if there was nothing to wait for: the frames after it count on.
+                    calls.extend(step(Some(format!("{part}waited for {expect}")), harness));
                     continue;
                 }
             };
@@ -514,11 +586,16 @@ impl Script {
             }
             // Not `Harness::event`: that gives each event a frame of its own.
             harness.input_mut().events.extend(events.iter().cloned());
-            calls.extend(step(note, harness));
+            calls.extend(step(Some(note), harness));
             meter.frame(&events, harness);
         }
         meter.finish()
     }
+}
+
+fn there_is<State>(harness: &Harness<'_, State>, calls: &[Call]) -> String {
+    let calls: Vec<_> = calls.iter().map(|call| format!("  {}", call.text)).collect();
+    format!("{}\nand since the last expected call were called:\n{}", listed(&widgets(harness)), calls.join("\n"))
 }
 
 fn named(widget: impl Into<At>) -> At {

@@ -151,8 +151,8 @@ fn a_change_of_behaviour_is_told() {
     told(widgets(Change::NoCopy), &["- asked 1 = copy \"0\""]);
     told(widgets(Change::MenuItemGone), &["Button \"Undo\""]);
     told(widgets(Change::NoShortcut), &["## count and reset by key", "it ends differently too"]);
-    told(canvas(Change::ZoomsFaster), &["## Wheel one notch up", "it ends differently too"]);
-    told(canvas(Change::ZoomsUnsmoothed), &["## Wheel one notch up", "only the way there differs"]);
+    told(canvas(Change::ZoomsFaster), &["in:\n  Wheel one notch up\n", "it ends differently too"]);
+    told(canvas(Change::ZoomsUnsmoothed), &["in:\n  Wheel one notch up\n", "only the way there differs"]);
 }
 
 fn file(name: &str) -> std::path::PathBuf {

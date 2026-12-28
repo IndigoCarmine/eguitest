@@ -29,10 +29,9 @@ fn start() -> Harness<'static, Vec<String>> {
 }
 
 fn played(script: Script) -> Vec<String> {
-    let mut suite = Suite::new(env!("CARGO_TARGET_TMPDIR"), "never-written.txt");
-    let after = suite.play("it", start(), script);
-    std::mem::forget(suite);
-    after.into_state()
+    let mut harness = start();
+    script.run(&mut harness);
+    harness.into_state()
 }
 
 fn key(key: Key) -> Script {

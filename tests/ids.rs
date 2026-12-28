@@ -59,7 +59,7 @@ fn another_name_is_one_difference_and_can_be_ignored() {
     assert!(recorded.contains("~ Label id \"times\" = \"Saved 1 times\""), "{recorded}");
 
     let wrong = suite(file, named("Save file"), 1).try_check(false).unwrap_err();
-    let told = "frame 0: - recorded, + now\n  - Button id \"save\" name = \"Save\"\n  + Button id \"save\" name = \"Save file\"\nit";
+    let told = "frame 0 of save and clear: - recorded, + now\n  - Button id \"save\" name = \"Save\"\n  + Button id \"save\" name = \"Save file\"\nit";
     assert!(wrong.contains(told), "{wrong}");
     assert!(!wrong.contains("not recorded yet"), "{wrong}");
 

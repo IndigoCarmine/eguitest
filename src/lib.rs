@@ -2,6 +2,7 @@
 
 mod calls;
 mod effort;
+mod replay;
 mod script;
 pub mod scripts;
 mod seen;
@@ -11,8 +12,9 @@ mod trace;
 pub use effort::{Aim, Effort, Pace};
 pub use egui_kittest::{self, Harness, HarnessBuilder};
 pub use eguitest_id::TestId;
+pub use replay::REPLAY_ENV_VAR;
 pub use script::{At, Script};
-pub use seen::Seen;
+pub use seen::{Seen, Widget};
 pub use suite::{IGNORE_NAMES_ENV_VAR, Suite, UPDATE_ENV_VAR};
 
 /// Frames a second that [`harness`] plays at.

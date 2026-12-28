@@ -74,6 +74,21 @@ first differs in frame 4 (release Primary): - recorded, + now
 it ends differently too
 ```
 
+同じ違いが複数の台本にあるときは、1 回にまとめて、どの台本かを書きます。
+台本ごとの違いは、それとは別に出ます。ボタンを 1 つ改名しただけなら、次のように出ます。
+
+```text
+## 63 of 64 scripts alike
+first differs in frame 0 of click Button "File": - recorded, + now
+  - Button "Periodic table…"
+  + Button "All elements…"
+it ends differently too
+in all but:
+  click Button "Help"
+```
+
+一度出した値がその後も違い続けるときは、台本の名前だけを最後の `not listed` に書きます。
+
 `eframe::App` をまるごとテストするときは、`features = ["eframe"]` を付けて
 `harness().build_eframe(|cc| App::new(cc))` を使います。
 
@@ -113,6 +128,86 @@ suite.play_all(write_memo("tea").variants("save", [("mouse", mouse), ("shortcut"
 - 記録の `@` の行と失敗の知らせに、`save: release Primary` のように部品の名前が付きます。
   ここは比較しないので、手順を部品に分けただけなら記録の更新は要りません。
 - `hold` で押したままの修飾キーは、次の部品にも引き継がれます。離すには `.hold(Modifiers::NONE)` と書きます。
+
+## 準備をしてから始める
+
+「何か描いてある状態」などから始めるときは、`run` で台本だけを再生します。記録も比較もしません。
+
+```rust,ignore
+fn drawn() -> Harness<'static, App> {
+    let mut app = start();
+    Script::new().click("Pen").click(pos2(200.0, 250.0)).run(&mut app);
+    app
+}
+```
+
+同じ状態から始まる台本が複数あるとき、最初の状態は記録ファイルに 1 回だけ書かれます。
+2 つ目からは `@0 as 台本の名前` の 1 行です。以前の形式のファイルもそのまま読めます。
+`EGUITEST_UPDATE=1` で更新すると、新しい形式になります。
+
+## 押すと困るものを除く
+
+> [!WARNING]
+> `every_click` は、見えているものを全部押します。**ファイルダイアログが開くとテストは止まります。**
+> アプリが自分でクリップボードに書くなら**実物が書き換わり**、リンクを自分で開くならブラウザが開きます。
+> egui の `copy_text` と `open_url` は記録されるだけで、実際には何も起きません。
+
+```rust,ignore
+fn is_unsafe(widget: &Widget<'_>) -> bool {
+    ["Open", "Save", "Export"].iter().any(|start| widget.name().starts_with(start))
+}
+
+suite.play_all(scripts::every_click_but(&start(), is_unsafe), start);
+
+// メニューを開き、出てきたものを 1 つずつ押す。もとからあるものは押さない
+let open = Script::new().click("File").wait(3);
+suite.play_all(scripts::every_click_after(start(), &open, is_unsafe), start);
+```
+
+`Widget` からは `name()`、`id()`、`role()`、`path()`、`rect()` が分かります。
+
+## 別スレッドの処理を待つ
+
+別スレッドの計算が終わるフレームは、毎回変わります。`wait_for` で待つと、待った間は記録も比較もしません。
+何フレーム待っても、その後のフレーム番号は同じです。
+
+```rust,ignore
+let mut suite = Suite::new(env!("CARGO_MANIFEST_DIR"), "tests/traces/compute.txt")
+    .patience(Duration::from_secs(60))                    // 待つ時間の上限。省略すると 30 秒
+    .leave_out(|widget| widget.name() == "Computing…");   // 比較から外す
+
+suite.play("compute", start(), Script::new().click("Compute").wait_for("Result: 42").click("Save"));
+```
+
+- 処理を始めた操作の**すぐ後**に書いてください。その間に記録したフレームは比較されます。
+- `wait_until_gone("Computing…")` は、まだ現れていないときも「ない」とみなして進みます。
+  少し遅れて現れるものには、結果を待つ `wait_for` を使ってください。
+- 待っている間のコピーの要求や関数の呼び出しも記録しません。`expect_call` では確かめられます。
+- `expect` は今までどおり、待ったフレームも比べます。UI だけで決まる動きにはこちらを使います。
+- `leave_out` で外したものは、変わっても気づけません。外すのは最小限にしてください。
+
+## 操作を目で見る
+
+テストが実際に何をしているかを、1 フレームずつ見られます。テストの書き換えは要りません。
+
+```sh
+# bash
+EGUITEST_REPLAY="count to two" cargo test --features eguitest/replay the_ui_behaves
+# PowerShell
+$env:EGUITEST_REPLAY="count to two"; cargo test --features eguitest/replay the_ui_behaves; Remove-Item Env:EGUITEST_REPLAY
+```
+
+`--features eguitest/replay` を付けるので、`Cargo.toml` の変更も要りません。
+`target/eguitest-replay/` に HTML ファイルができ、その場所がテストの最後に出ます。ブラウザで開いてください。
+
+- 値は台本の名前の一部です（大文字と小文字は区別しません）。`all` ならそのテストの全部です。
+- ポインタ、クリックした場所、押しているボタンとキー、その操作、変わったものが出ます。
+  再生と停止はスペース、1 フレームずつの移動は ← と →。最初は 1/10 の速さです。
+- **比較も記録の更新もしないので、テストは必ず失敗と表示されます。** 合格と取り違えないためです。
+- 映るのは、テストが動かしている画面そのものです。アプリをもう 1 つ動かすのではありません。
+- `wait_for` で待っている間と、`run` で行った準備は映りません。
+- 描画には GPU か、その代わりのドライバが要ります。`replay` を付けなければ、依存クレートは増えません。
+- アプリが wgpu で直接描く部分（3D など）は、テストに描画先がないので映りません。
 
 ## ボタンの名前が変わっても通るようにする
 
@@ -277,6 +372,8 @@ cargo test -p memo effort -- --nocapture           # 手間の表を表示
 | スクロール、ピンチ | `wheel`、`swipe`、`zoom` |
 | 組み立て | `then`、`part`、`with`、`variants` |
 | 期待 | `expect`、`expect_gone`、`expect_call`、`expect_no_call` |
+| 別スレッドを待つ | `wait_for`、`wait_until_gone` |
+| 台本だけを再生 | `run` |
 | その他 | `wait(frames)`、`events(vec![..])`（1 フレームに複数の入力） |
 
 場所には `At::id("save")` も使えます。
@@ -284,14 +381,16 @@ cargo test -p memo effort -- --nocapture           # 手間の表を表示
 
 出来合いの台本もあります。
 `scripts::mouse(at)`（ホイールと各ボタン）、`scripts::trackpad(at)`（スワイプとピンチ）、
-`scripts::keys(..)`（キーと修飾キーの総当たり）、`scripts::every_click(&harness)`。
+`scripts::keys(..)`（キーと修飾キーの総当たり）、
+`scripts::every_click(&harness)`、`every_click_but`、`every_click_after`。
 
 ## 見つけられないもの
 
 - **色、フォント、描画の崩れ**：画像の比較が要ります。egui_kittest の `snapshot` を使ってください。
 - **ウィジェットの並び順**：`.layout(true)` なら位置の違いとして見つかります。
 - **アニメーションの途中**：egui_kittest がアニメーションを切るためです。ホイールの滑らかさは記録されます。
-- **別スレッドや時刻に左右される動作**：毎回違う結果になるので、テスト用に固定してください。
+- **時刻に左右される動作**：毎回違う結果になるので、テスト用に固定してください。別スレッドは `wait_for` で待てます。
+- **`wait_for` で待っている間の動作**と、`leave_out` で外したもの。
 - **スクロールで隠れたウィジェット**：`every_click` は、その位置に見えている別のものをクリックします。
 
 ## ライセンス

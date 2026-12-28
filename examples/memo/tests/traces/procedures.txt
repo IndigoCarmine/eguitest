@@ -148,19 +148,7 @@
 @end 29
 
 ## save: mouse
-@0
-+ Button id "delete-0"
-+ Button id "delete-0" name = "Delete Buy milk"
-+ Button id "delete-1"
-+ Button id "delete-1" name = "Delete Call Bob"
-+ Button id "new"
-+ Button id "new" name = "New"
-+ Button id "open-0"
-+ Button id "open-0" name = "Buy milk"
-+ Button id "open-1"
-+ Button id "open-1" name = "Call Bob"
-+ Label "Memos"
-+ screen = List
+@0 as write two memos
 @4 begin: release Primary
 + call 1 = new_memo()
 + call 2 = new_memo > open(memo=2)
@@ -225,19 +213,7 @@
 @end 15
 
 ## save: shortcut
-@0
-+ Button id "delete-0"
-+ Button id "delete-0" name = "Delete Buy milk"
-+ Button id "delete-1"
-+ Button id "delete-1" name = "Delete Call Bob"
-+ Button id "new"
-+ Button id "new" name = "New"
-+ Button id "open-0"
-+ Button id "open-0" name = "Buy milk"
-+ Button id "open-1"
-+ Button id "open-1" name = "Call Bob"
-+ Label "Memos"
-+ screen = List
+@0 as write two memos
 @4 begin: release Primary
 + call 1 = new_memo()
 + call 2 = new_memo > open(memo=2)

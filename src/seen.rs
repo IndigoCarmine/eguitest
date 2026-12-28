@@ -55,19 +55,43 @@ pub(crate) fn is_name(key: &str) -> bool {
     key.ends_with(NAME) && key.contains('"')
 }
 
-/// A widget of the accessibility tree.
-pub(crate) struct Widget<'a> {
+/// A widget as a trace has it, to tell those that are meant from the others.
+pub struct Widget<'a> {
     /// The named ones it is in, its role and its name: `Window "Tools" / Button "Save"`. With an
     /// id for tests, only the role and that: `Button id "save"`.
-    pub key: String,
-    pub name: String,
-    pub id: Option<String>,
-    pub role: Role,
-    pub rect: Rect,
+    pub(crate) key: String,
+    pub(crate) name: String,
+    pub(crate) id: Option<String>,
+    pub(crate) role: Role,
+    pub(crate) rect: Rect,
     node: Node<'a>,
 }
 
 impl Widget<'_> {
+    /// What it is called, or what a label says.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Its id for tests (see [`TestId`](crate::TestId)).
+    pub fn id(&self) -> Option<&str> {
+        self.id.as_deref()
+    }
+
+    pub fn role(&self) -> Role {
+        self.role
+    }
+
+    /// As it is named in a trace, but for the number that tells it from others alike:
+    /// `Window "Tools" / Button "Save"`.
+    pub fn path(&self) -> &str {
+        &self.key
+    }
+
+    pub fn rect(&self) -> Rect {
+        self.rect
+    }
+
     /// Whether a click is for it: not for a text, which only lets itself be selected.
     pub fn takes_click(&self) -> bool {
         let node = self.node.accesskit_node();
@@ -113,10 +137,19 @@ impl Widget<'_> {
 
 /// The widgets there are, in the order of the tree. Mere containers are left out.
 pub(crate) fn widgets<'a, State>(harness: &'a Harness<'_, State>) -> Vec<Widget<'a>> {
+    widgets_but(harness, |_| false)
+}
+
+/// The widgets but those to `leave_out`, which the others are not numbered by either.
+pub(crate) fn widgets_but<'a, State>(
+    harness: &'a Harness<'_, State>,
+    leave_out: impl Fn(&Widget<'_>) -> bool,
+) -> Vec<Widget<'a>> {
     let mut found = Vec::new();
     for child in harness.root().children() {
         walk(child, "", &mut found);
     }
+    found.retain(|widget| !leave_out(widget));
     // Those that are alike are told apart by a number.
     let mut times = BTreeMap::new();
     for widget in &mut found {
@@ -163,9 +196,14 @@ fn walk<'a>(node: Node<'a>, path: &str, found: &mut Vec<Widget<'a>>) {
     }
 }
 
-/// Note the widgets, with where they are if `layout`.
-pub(crate) fn see_widgets<State>(harness: &Harness<'_, State>, layout: bool, seen: &mut Seen) {
-    for widget in widgets(harness) {
+/// Note the widgets but those to `leave_out`, with where they are if `layout`.
+pub(crate) fn see_widgets<State>(
+    harness: &Harness<'_, State>,
+    layout: bool,
+    leave_out: impl Fn(&Widget<'_>) -> bool,
+    seen: &mut Seen,
+) {
+    for widget in widgets_but(harness, leave_out) {
         let state = widget.state(layout);
         if widget.id.is_some() && widget.role != Role::Label && !widget.name.is_empty() {
             seen.insert(format!("{}{NAME}", widget.key), format!("{:?}", widget.name));

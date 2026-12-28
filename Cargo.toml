@@ -10,12 +10,16 @@ publish = false
 [features]
 # Test a whole `eframe::App` (`HarnessBuilder::build_eframe`).
 eframe = ["egui_kittest/eframe"]
+# Draw what the scripts do, to look at (`EGUITEST_REPLAY`). It needs a GPU, or a driver in its place.
+replay = ["egui_kittest/wgpu", "dep:image"]
 
 [dependencies]
 # Fonts, so that there is a layout to click in whatever the tested crate turns on.
 egui = { version = "0.37", features = ["default_fonts"] }
 egui_kittest = "0.37"
 eguitest_id = { path = "id" }
+# The one that egui_kittest draws with.
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
 # Only the subscriber: which functions of the app are called.
 tracing = "0.1"
 

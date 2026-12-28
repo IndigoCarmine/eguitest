@@ -40,19 +40,7 @@
 @end 7
 
 ## click Button id "delete-0"
-@0
-+ Button id "delete-0"
-+ Button id "delete-0" name = "Delete Buy milk"
-+ Button id "delete-1"
-+ Button id "delete-1" name = "Delete Call Bob"
-+ Button id "new"
-+ Button id "new" name = "New"
-+ Button id "open-0"
-+ Button id "open-0" name = "Buy milk"
-+ Button id "open-1"
-+ Button id "open-1" name = "Call Bob"
-+ Label "Memos"
-+ screen = List
+@0 as click Button id "open-0"
 @4 release Primary
 ~ screen = AskDelete { memo: 0 }
 @5
@@ -75,19 +63,7 @@
 @end 6
 
 ## click Button id "open-1"
-@0
-+ Button id "delete-0"
-+ Button id "delete-0" name = "Delete Buy milk"
-+ Button id "delete-1"
-+ Button id "delete-1" name = "Delete Call Bob"
-+ Button id "new"
-+ Button id "new" name = "New"
-+ Button id "open-0"
-+ Button id "open-0" name = "Buy milk"
-+ Button id "open-1"
-+ Button id "open-1" name = "Call Bob"
-+ Label "Memos"
-+ screen = List
+@0 as click Button id "open-0"
 @4 release Primary
 + call 1 = open(memo=1)
 ~ screen = "Edit { memo: 1, text: \"Call Bob\" }"
@@ -114,19 +90,7 @@
 @end 7
 
 ## click Button id "delete-1"
-@0
-+ Button id "delete-0"
-+ Button id "delete-0" name = "Delete Buy milk"
-+ Button id "delete-1"
-+ Button id "delete-1" name = "Delete Call Bob"
-+ Button id "new"
-+ Button id "new" name = "New"
-+ Button id "open-0"
-+ Button id "open-0" name = "Buy milk"
-+ Button id "open-1"
-+ Button id "open-1" name = "Call Bob"
-+ Label "Memos"
-+ screen = List
+@0 as click Button id "open-0"
 @4 release Primary
 ~ screen = AskDelete { memo: 1 }
 @5
@@ -149,19 +113,7 @@
 @end 6
 
 ## click Button id "new"
-@0
-+ Button id "delete-0"
-+ Button id "delete-0" name = "Delete Buy milk"
-+ Button id "delete-1"
-+ Button id "delete-1" name = "Delete Call Bob"
-+ Button id "new"
-+ Button id "new" name = "New"
-+ Button id "open-0"
-+ Button id "open-0" name = "Buy milk"
-+ Button id "open-1"
-+ Button id "open-1" name = "Call Bob"
-+ Label "Memos"
-+ screen = List
+@0 as click Button id "open-0"
 @4 release Primary
 + call 1 = new_memo()
 + call 2 = new_memo > open(memo=2)

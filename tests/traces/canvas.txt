@@ -27,9 +27,7 @@
 @end 24
 
 ## Wheel one notch down
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 wheel 0 -1 Line Move Wheel
 ~ zoom = 0.9748
 @5
@@ -55,9 +53,7 @@
 @end 24
 
 ## Wheel quick notches
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 wheel 0 1 Line Move Wheel
 ~ zoom = 1.0258
 @5
@@ -83,51 +79,35 @@
 @end 32
 
 ## ctrl Wheel one notch up
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 24
 
 ## ctrl Wheel one notch down
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 24
 
 ## ctrl Wheel quick notches
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 32
 
 ## shift Wheel one notch up
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 24
 
 ## shift Wheel one notch down
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 24
 
 ## shift Wheel quick notches
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 32
 
 ## Wheel tilted
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 23
 
 ## Wheel by the page
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @3 wheel 0 0.2 Page Move Wheel
 ~ zoom = 1.0523
 @4
@@ -157,9 +137,7 @@
 @end 23
 
 ## Unknown one notch up
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 wheel 0 1 Line Move Unknown
 ~ zoom = 1.0258
 @5
@@ -185,9 +163,7 @@
 @end 24
 
 ## Unknown one notch down
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 wheel 0 -1 Line Move Unknown
 ~ zoom = 0.9748
 @5
@@ -213,9 +189,7 @@
 @end 24
 
 ## Unknown quick notches
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 wheel 0 1 Line Move Unknown
 ~ zoom = 1.0258
 @5
@@ -241,51 +215,35 @@
 @end 32
 
 ## ctrl Unknown one notch up
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 24
 
 ## ctrl Unknown one notch down
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 24
 
 ## ctrl Unknown quick notches
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 32
 
 ## shift Unknown one notch up
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 24
 
 ## shift Unknown one notch down
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 24
 
 ## shift Unknown quick notches
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 32
 
 ## Unknown tilted
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 23
 
 ## Unknown by the page
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @3 wheel 0 0.2 Page Move Unknown
 ~ zoom = 1.0523
 @4
@@ -315,9 +273,7 @@
 @end 23
 
 ## Unknown notches in points after Start
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 wheel 0 40 Point Move Unknown
 ~ zoom = 1.0833
 @8 wheel 0 40 Point Move Unknown
@@ -325,9 +281,7 @@
 @end 31
 
 ## Unknown notches in points after Move
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 wheel 0 40 Point Move Unknown
 ~ zoom = 1.0258
 @5
@@ -363,9 +317,7 @@
 @end 31
 
 ## Primary drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -377,15 +329,11 @@
 @end 29
 
 ## Primary click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## ctrl Primary drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -397,15 +345,11 @@
 @end 29
 
 ## ctrl Primary click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## shift Primary drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -417,15 +361,11 @@
 @end 29
 
 ## shift Primary click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## alt Primary drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -437,15 +377,11 @@
 @end 29
 
 ## alt Primary click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## Primary shaky click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 pointer by 2 1
 ~ pan = 2.0000 1.0000
 @5 pointer by -1 1
@@ -453,15 +389,11 @@
 @end 26
 
 ## Primary double click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 26
 
 ## Primary long drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 pointer by 600 0
 ~ pan = 600.0000 0.0000
 @5 pointer by -30 10
@@ -469,9 +401,7 @@
 @end 26
 
 ## Secondary drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -483,15 +413,11 @@
 @end 29
 
 ## Secondary click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## ctrl Secondary drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -503,15 +429,11 @@
 @end 29
 
 ## ctrl Secondary click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## shift Secondary drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -523,15 +445,11 @@
 @end 29
 
 ## shift Secondary click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## alt Secondary drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -543,15 +461,11 @@
 @end 29
 
 ## alt Secondary click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## Secondary shaky click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 pointer by 2 1
 ~ pan = 2.0000 1.0000
 @5 pointer by -1 1
@@ -559,15 +473,11 @@
 @end 26
 
 ## Secondary double click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 26
 
 ## Secondary long drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 pointer by 600 0
 ~ pan = 600.0000 0.0000
 @5 pointer by -30 10
@@ -575,9 +485,7 @@
 @end 26
 
 ## Middle drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -589,15 +497,11 @@
 @end 29
 
 ## Middle click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## ctrl Middle drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -609,15 +513,11 @@
 @end 29
 
 ## ctrl Middle click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## shift Middle drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -629,15 +529,11 @@
 @end 29
 
 ## shift Middle click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## alt Middle drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 pointer by 3 1
 ~ pan = 3.0000 1.0000
 @6 pointer by 9 -4
@@ -649,15 +545,11 @@
 @end 29
 
 ## alt Middle click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 25
 
 ## Middle shaky click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 pointer by 2 1
 ~ pan = 2.0000 1.0000
 @5 pointer by -1 1
@@ -665,15 +557,11 @@
 @end 26
 
 ## Middle double click
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 26
 
 ## Middle long drag
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 pointer by 600 0
 ~ pan = 600.0000 0.0000
 @5 pointer by -30 10
@@ -681,9 +569,7 @@
 @end 26
 
 ## swipe
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 wheel 1 -2 Point Move Trackpad
 ~ zoom = 0.9960
 @6 wheel 6 -14 Point Move Trackpad
@@ -695,9 +581,7 @@
 @end 29
 
 ## swipe with momentum
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 wheel 1 -2 Point Move Trackpad
 ~ zoom = 0.9960
 @6 wheel 6 -14 Point Move Trackpad
@@ -713,9 +597,7 @@
 @end 33
 
 ## swipe as parts of a notch
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 wheel 0.025 -0.05 Line Move Unknown
 ~ zoom = 0.9987
 @5 wheel 0.15 -0.35 Line Move Unknown
@@ -745,9 +627,7 @@
 @end 27
 
 ## swipe of an unknown source
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @5 wheel 1 -2 Point Move Unknown
 ~ zoom = 0.9960
 @6 wheel 6 -14 Point Move Unknown
@@ -759,75 +639,51 @@
 @end 29
 
 ## pinch
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 26
 
 ## ctrl swipe
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 29
 
 ## ctrl swipe with momentum
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 33
 
 ## ctrl swipe as parts of a notch
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 27
 
 ## ctrl swipe of an unknown source
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 29
 
 ## ctrl pinch
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 26
 
 ## shift swipe
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 29
 
 ## shift swipe with momentum
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 33
 
 ## shift swipe as parts of a notch
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 27
 
 ## shift swipe of an unknown source
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 29
 
 ## shift pinch
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @end 26
 
 ## swipe and pinch in one frame
-@0
-+ pan = 0.0000 0.0000
-+ zoom = 1.0000
+@0 as Wheel one notch up
 @4 Zoom(1.1), wheel 5 7 Point Move Trackpad
 ~ zoom = 1.0141
 @end 25

@@ -9,9 +9,10 @@ use egui_kittest::Harness;
 
 use crate::calls::{Call, Calls};
 use crate::effort::{Effort, Pace, table};
-use crate::script::Script;
-use crate::seen::{Seen, repaint_causes, see_calls, see_output, see_widgets};
-use crate::trace::{Frame, Trace, compare, read, write};
+use crate::replay::Replay;
+use crate::script::{Limits, Script};
+use crate::seen::{Seen, Widget, repaint_causes, see_calls, see_output, see_widgets};
+use crate::trace::{Frame, Trace, compare, read, report, write};
 
 /// Set to anything but `0`, the tests record what differs instead of failing.
 pub const UPDATE_ENV_VAR: &str = "EGUITEST_UPDATE";
@@ -24,6 +25,7 @@ fn set(variable: &str) -> bool {
 }
 
 type Observer<State> = Box<dyn Fn(&State, &mut Seen)>;
+type LeaveOut = Box<dyn Fn(&Widget<'_>) -> bool>;
 
 /// The scripts of one trace file.
 ///
@@ -35,33 +37,42 @@ pub struct Suite<State = ()> {
     traces: Vec<Trace>,
     observer: Option<Observer<State>>,
     widgets: bool,
+    left_out: Vec<LeaveOut>,
     layout: bool,
     tolerance: f64,
-    settle: usize,
+    limits: Limits,
     ignore_names: bool,
     calls: Vec<String>,
     repaints: bool,
     record_effort: bool,
     efforts: Vec<(String, Effort)>,
+    /// Which crate and file it is of.
+    name: String,
+    replay: Option<Replay>,
     checked: bool,
 }
 
 impl<State> Suite<State> {
     /// The suite recorded in `file` of the crate at `root` (its `env!("CARGO_MANIFEST_DIR")`).
     pub fn new(root: &str, file: &str) -> Self {
+        let root = std::path::Path::new(root);
+        let name = std::path::Path::new(root.file_name().unwrap_or_default()).join(file).display().to_string();
         Self {
-            path: std::path::Path::new(root).join(file),
+            path: root.join(file),
             traces: Vec::new(),
             observer: None,
             widgets: true,
+            left_out: Vec::new(),
             layout: false,
             tolerance: 2e-3,
-            settle: 60,
+            limits: Limits::default(),
             ignore_names: set(IGNORE_NAMES_ENV_VAR),
             calls: Vec::new(),
             repaints: false,
             record_effort: false,
             efforts: Vec::new(),
+            replay: Replay::from_env(&name),
+            name,
             checked: false,
         }
     }
@@ -73,9 +84,26 @@ impl<State> Suite<State> {
         self
     }
 
+    /// Draw the scripts with `named` in their name (`"all"` for all) to a page to look at, as
+    /// [`REPLAY_ENV_VAR`](crate::REPLAY_ENV_VAR) does without a change to the test. Nothing is
+    /// compared or recorded then, and [`Suite::check`] panics to say so, and where the page is.
+    pub fn replay(mut self, named: impl Into<String>) -> Self {
+        self.replay = Some(Replay::new(named.into(), &self.name));
+        self
+    }
+
     /// Whether to note the widgets (yes by default).
     pub fn widgets(mut self, widgets: bool) -> Self {
         self.widgets = widgets;
+        self
+    }
+
+    /// Leave these widgets out of the record: what a thread of its own shows whenever it is done,
+    /// say. Not what is in them. May be given several times. Scripts still find them.
+    ///
+    /// Nothing tells any more when they change, so name as few as will do.
+    pub fn leave_out(mut self, which: impl Fn(&Widget<'_>) -> bool + 'static) -> Self {
+        self.left_out.push(Box::new(which));
         self
     }
 
@@ -105,7 +133,14 @@ impl<State> Suite<State> {
     /// After a script, go on for as long as the UI wants to repaint at once, but at most for this
     /// many frames (60 by default).
     pub fn settle(mut self, frames: usize) -> Self {
-        self.settle = frames;
+        self.limits.frames = frames;
+        self
+    }
+
+    /// How long [`Script::wait_for`] and [`Script::wait_until_gone`] wait at most (30 seconds by
+    /// default), by the clock on the wall.
+    pub fn patience(mut self, limit: Duration) -> Self {
+        self.limits.wait = limit;
         self
     }
 
@@ -164,7 +199,14 @@ impl<State> Suite<State> {
         assert!(self.traces.iter().all(|trace| trace.name != name), "two scripts are named {name:?}");
         let calls = Calls::new(self.calls.clone());
         let mut frames = vec![self.frame(String::new(), &[], &harness)];
-        let mut step = |mut note: String, harness: &mut Harness<'a, State>| {
+        // Out of the suite, which the frames are noted by.
+        let mut replay = self.replay.take();
+        let mut film = replay.as_mut().and_then(|replay| replay.begin(&name).then_some(replay));
+        if let Some(film) = &mut film {
+            film.frame("", 0, None, &frames[0].seen, &mut harness);
+        }
+        let mut skipped = 0;
+        let mut step = |note: Option<String>, harness: &mut Harness<'a, State>| {
             // An app that has a subscriber of its own keeps it, if nothing is to be noted.
             if self.calls.is_empty() {
                 harness.step()
@@ -172,23 +214,33 @@ impl<State> Suite<State> {
                 calls.during(|| harness.step())
             }
             let called = calls.take();
+            let Some(mut note) = note else {
+                skipped += 1;
+                return called;
+            };
             if self.repaints {
                 let causes = repaint_causes(harness);
                 if !causes.is_empty() {
                     note = format!("{note} [repaint: {causes}]").trim_start().to_owned();
                 }
             }
-            frames.push(self.frame(note, &called, harness));
+            let frame = self.frame(note, &called, harness);
+            if let Some(film) = &mut film {
+                let before = frames.last().map(|frame: &Frame| &frame.seen);
+                film.frame(&frame.note, std::mem::take(&mut skipped), before, &frame.seen, harness);
+            }
+            frames.push(frame);
             called
         };
-        let effort = script.play(self.settle, &mut harness, &mut step);
-        for _ in 0..self.settle {
+        let effort = script.play(self.limits, &mut harness, &mut step);
+        for _ in 0..self.limits.frames {
             let root = harness.output().viewport_output.get(&ViewportId::ROOT);
             if root.is_none_or(|root| root.repaint_delay > Duration::ZERO) {
                 break;
             }
-            step(String::new(), &mut harness);
+            step(Some(String::new()), &mut harness);
         }
+        self.replay = replay;
         if self.record_effort
             && let Some(last) = frames.last_mut()
         {
@@ -221,7 +273,7 @@ impl<State> Suite<State> {
             observer(harness.state(), &mut seen);
         }
         if self.widgets {
-            see_widgets(harness, self.layout, &mut seen);
+            see_widgets(harness, self.layout, |widget| self.left_out.iter().any(|which| which(widget)), &mut seen);
         }
         see_output(harness, &mut seen);
         see_calls(calls, &mut seen);
@@ -247,6 +299,9 @@ impl<State> Suite<State> {
     /// Where [`Suite::check`] panics.
     pub fn try_check(mut self, update: bool) -> Result<(), String> {
         self.checked = true;
+        if let Some(replay) = self.replay.take() {
+            return Err(replay.finish());
+        }
         let path = self.path.display();
         let recorded = match std::fs::read_to_string(&self.path) {
             Ok(text) => text,
@@ -260,13 +315,15 @@ impl<State> Suite<State> {
             }
             Err(e) => return Err(format!("{path}: {e}")),
         };
-        let recorded = match read(&recorded) {
+        let text = recorded.replace("\r\n", "\n");
+        let recorded = match read(&text) {
             Ok(recorded) => recorded,
             Err(_) if update => Vec::new(),
             Err(e) => return Err(format!("{path}: {e}")),
         };
 
         let mut wrong = String::new();
+        let (mut differ, mut renamed) = (Vec::new(), Vec::new());
         let mut updated = Vec::new();
         for now in &self.traces {
             let Some(before) = recorded.iter().find(|trace| trace.name == now.name) else {
@@ -274,14 +331,12 @@ impl<State> Suite<State> {
                 updated.push(now.clone());
                 continue;
             };
-            if let Some(told) = compare(before, now, self.tolerance, update || !self.ignore_names) {
-                let _ = writeln!(wrong, "{told}");
+            if let Some(how) = compare(before, now, self.tolerance, update || !self.ignore_names) {
+                differ.push(how);
                 updated.push(now.clone());
             } else {
-                if self.ignore_names
-                    && let Some(told) = compare(before, now, self.tolerance, true)
-                {
-                    println!("not a failure, since names are ignored:\n{told}");
+                if self.ignore_names {
+                    renamed.extend(compare(before, now, self.tolerance, true));
                 }
                 // As it was: numbers within the tolerance are no change to look at.
                 updated.push(before.clone());
@@ -290,10 +345,15 @@ impl<State> Suite<State> {
         for gone in recorded.iter().filter(|trace| self.traces.iter().all(|now| now.name != trace.name)) {
             let _ = writeln!(wrong, "## {}\nrecorded, but no longer played\n", gone.name);
         }
-        if wrong.is_empty() {
+        wrong.insert_str(0, &report(&differ, &self.traces));
+        if !renamed.is_empty() {
+            println!("not a failure, since names are ignored:\n{}", report(&renamed, &self.traces));
+        }
+        if update {
+            // Also when it only is written in another way.
+            if write(&updated) == text { Ok(()) } else { self.save(&updated) }
+        } else if wrong.is_empty() {
             Ok(())
-        } else if update {
-            self.save(&updated)
         } else {
             Err(format!(
                 "the UI no longer behaves as recorded in {path}:\n\n{wrong}\

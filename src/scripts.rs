@@ -1,5 +1,7 @@
 //! Ready-made scripts, for [`Suite::play_all`](crate::Suite::play_all).
 
+use std::collections::HashSet;
+
 use egui::{
     Event, Key, Modifiers, MouseWheelSource as Source, MouseWheelUnit as Unit, PointerButton, Pos2, TouchPhase, Vec2,
     vec2,
@@ -7,7 +9,7 @@ use egui::{
 use egui_kittest::Harness;
 
 use crate::script::Script;
-use crate::seen::widgets;
+use crate::seen::{Widget, widgets_but};
 
 /// Ctrl as Windows and Linux have it: the command key too.
 pub const CTRL: Modifiers = Modifiers { ctrl: true, command: true, ..Modifiers::NONE };
@@ -16,13 +18,47 @@ pub const CTRL: Modifiers = Modifiers { ctrl: true, command: true, ..Modifiers::
 ///
 /// Those in the middle of which is off the screen are left out. One scrolled out of sight within
 /// a scroll area is not: the click then goes to whatever is there instead.
+///
+/// It clicks what opens a file dialog, which stops the test, or writes to the real clipboard, too:
+/// see [`every_click_but`].
 pub fn every_click<State>(harness: &Harness<'_, State>) -> Vec<(String, Script)> {
+    every_click_but(harness, |_| false)
+}
+
+/// As [`every_click`], without the widgets to `leave_out`.
+pub fn every_click_but<State>(
+    harness: &Harness<'_, State>,
+    leave_out: impl Fn(&Widget<'_>) -> bool,
+) -> Vec<(String, Script)> {
     let screen = harness.ctx.content_rect();
-    widgets(harness)
+    widgets_but(harness, leave_out)
         .into_iter()
         .filter(|widget| widget.takes_click() && screen.contains(widget.rect.center()))
         .map(|widget| (format!("click {}", widget.key), Script::new().click(widget.rect.center())))
         .collect()
+}
+
+/// A click on each widget that `open` brings up in `harness` and that takes one: the items of a
+/// menu, say. Each script does `open` first, so it needs a harness as this one is now.
+///
+/// Those to `leave_out` are not clicked, as in [`every_click_but`]. What `open` leaves as it was is
+/// not clicked either.
+///
+/// # Panics
+/// As [`Script::run`] does, or when nothing comes up that takes a click.
+pub fn every_click_after<State>(
+    mut harness: Harness<'_, State>,
+    open: &Script,
+    leave_out: impl Fn(&Widget<'_>) -> bool,
+) -> Vec<(String, Script)> {
+    let before: HashSet<_> = every_click(&harness).into_iter().map(|(name, _)| name).collect();
+    open.clone().run(&mut harness);
+    let come = |scripts: Vec<(String, Script)>| -> Vec<_> {
+        scripts.into_iter().filter(|(name, _)| !before.contains(name)).collect()
+    };
+    assert!(!come(every_click(&harness)).is_empty(), "nothing has come up that takes a click");
+    let clicks = come(every_click_but(&harness, leave_out));
+    clicks.into_iter().map(|(name, click)| (name, open.clone().then(click))).collect()
 }
 
 /// Each of `keys` with each of `modifiers`, after `begin` (a click that gives the focus, say).

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>eguitest の再生</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#ccd1d8, #41464e); --soft: light-dark(#eef1f5, #26292e);
+    --ink: light-dark(#1d2229, #e4e7eb); --dim: light-dark(#667080, #98a1ad); --mark: #e2571e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template: auto 1fr / 1fr 22rem; color: var(--ink);
+    background: light-dark(#fff, #1a1c20); font: 14px/1.5 system-ui, sans-serif; }
+  header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center;
+    padding: .5rem .75rem; border-bottom: 1px solid var(--line); }
+  button, select { font: inherit; padding: .2rem .6rem; }
+  #play { min-width: 5.5rem; }
+  #scripts { max-width: 26rem; }
+  #at { flex: 1; min-width: 10rem; accent-color: var(--mark); }
+  #count { font-variant-numeric: tabular-nums; min-width: 5.5rem; text-align: right; }
+  main { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: .75rem; gap: .5rem; }
+  #said { min-height: 3.2rem; }
+  #note { font-weight: 600; overflow-wrap: anywhere; }
+  #note.none { color: var(--dim); font-weight: 400; }
+  kbd { font: inherit; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 .4rem;
+    margin-right: .3rem; background: var(--soft); }
+  kbd.held { border-color: var(--mark); color: var(--mark); }
+  #stage { flex: 1; min-height: 0; position: relative; }
+  #stage > div { position: absolute; }
+  canvas, svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  canvas { outline: 1px solid var(--line); background: #fff; }
+  svg { overflow: visible; }
+  aside { border-left: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr auto 1fr; min-height: 0; }
+  h2 { font-size: .8rem; margin: 0; padding: .4rem .75rem; background: var(--soft); color: var(--dim); }
+  ol, #changed { overflow: auto; margin: 0; padding: .25rem 0; list-style: none; min-height: 0; }
+  li { padding: .1rem .75rem; cursor: pointer; display: flex; gap: .6rem; overflow-wrap: anywhere; }
+  li span { color: var(--dim); min-width: 2rem; text-align: right; font-variant-numeric: tabular-nums; }
+  li:hover { background: var(--soft); }
+  li.now { background: var(--mark); color: #fff; }
+  li.now span { color: #fff; }
+  #changed { padding: .4rem .75rem; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .plus { color: light-dark(#13713a, #6fd296); }
+  .minus { color: light-dark(#b3261e, #ff9c92); }
+</style>
+<header>
+  <select id="scripts" aria-label="台本"></select>
+  <button id="back" title="1 フレーム戻る（←）">◀|</button>
+  <button id="play" title="スペース">▶ 再生</button>
+  <button id="next" title="1 フレーム進む（→）">|▶</button>
+  <input id="at" type="range" min="0" aria-label="フレーム">
+  <span id="count"></span>
+  <label>速さ <select id="speed">
+    <option value="2">1/30</option><option value="6" selected>1/10</option><option value="15">1/4</option>
+    <option value="30">1/2</option><option value="60">実際の速さ</option></select></label>
+  <label><input id="skip" type="checkbox"> 何も起きないフレームを飛ばす</label>
+</header>
+<main>
+  <div id="said"><div id="note"></div><div id="keys"></div></div>
+  <div id="stage"><div id="screen"><canvas></canvas><svg></svg></div></div>
+</main>
+<aside>
+  <h2>操作</h2><ol id="steps"></ol>
+  <h2>このフレームで変わったもの</h2><div id="changed"></div>
+</aside>
+<script>
+const data = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const canvas = document.querySelector("canvas"), svg = document.querySelector("svg"), paper = canvas.getContext("2d");
+const pictures = new Map();
+const picture = n => {
+  if (!pictures.has(n)) {
+    const image = new Image();
+    image.src = "data:image/png;base64," + data.images[n];
+    pictures.set(n, image.decode().then(() => image));
+  }
+  return pictures.get(n);
+};
+let script, now = 0, painted = -1, loaded = [], timer = null, turn = 0;
+// How many frames a press or a key stays in sight.
+const STAY = 6;
+
+// Of a frame without input, the note is at most the part it is in: `log in:`.
+const idle = f => !f.note || (f.note.endsWith(":") && !f.presses.length && !f.keys.length);
+const dull = n => {
+  const f = script.frames[n];
+  return n > 0 && n < script.frames.length - 1 && idle(f) && !f.patch && !f.changed.length;
+};
+
+async function choose(n, frame = 0) {
+  const mine = ++turn;
+  stop();
+  script = data.scripts[n];
+  const images = await Promise.all(script.frames.map(f => f.patch && picture(f.patch[0])));
+  if (mine !== turn) return;
+  loaded = images;
+  [canvas.width, canvas.height] = [images[0].width, images[0].height];
+  svg.setAttribute("viewBox", `0 0 ${canvas.width} ${canvas.height}`);
+  painted = -1;
+  $("at").max = script.frames.length - 1;
+  $("steps").replaceChildren(...script.frames.flatMap((f, n) => {
+    if (n && idle(f)) return [];
+    const li = document.createElement("li"), at = document.createElement("span");
+    at.textContent = n;
+    li.append(at, n ? f.note : "開始");
+    li.dataset.at = n;
+    li.onclick = () => { stop(); show(n); };
+    return [li];
+  }));
+  fit();
+  show(frame);
+}
+
+function fit() {
+  const { clientWidth: w, clientHeight: h } = $("stage");
+  const by = Math.min(w / canvas.width, h / canvas.height);
+  Object.assign($("screen").style, { width: canvas.width * by + "px", height: canvas.height * by + "px" });
+}
+
+function show(n) {
+  now = Math.max(0, Math.min(n, script.frames.length - 1));
+  // Each frame is painted over the one before; back means from the start.
+  if (painted > now) painted = -1;
+  while (painted < now) {
+    const patch = script.frames[++painted].patch;
+    if (patch) {
+      const [, x, y, w, h] = patch;
+      paper.clearRect(x, y, w, h);
+      paper.drawImage(loaded[painted], x, y);
+    }
+  }
+  const f = script.frames[now];
+  $("at").value = now;
+  $("count").textContent = `${now} / ${script.frames.length - 1}`;
+  $("note").textContent = (now ? (idle(f) ? `${f.note} 入力なし`.trim() : f.note) : "開始") +
+    (f.skipped ? `（その前の ${f.skipped} フレームは待っただけなので省略）` : "");
+  $("note").classList.toggle("none", idle(f));
+  const recent = script.frames.slice(Math.max(0, now - STAY), now + 1).flatMap(g => g.keys);
+  const cap = (text, held) => {
+    const kbd = document.createElement("kbd");
+    kbd.textContent = text;
+    kbd.classList.toggle("held", held);
+    return kbd;
+  };
+  const buttons = { Primary: "左ボタン", Secondary: "右ボタン", Middle: "中ボタン" };
+  $("keys").replaceChildren(
+    ...f.buttons.map(b => cap(buttons[b] + " を押している", true)),
+    ...f.held.map(k => cap(k + " を押している", true)), ...recent.map(k => cap(k, false)));
+  mark(f);
+  $("changed").replaceChildren(...f.changed.map(line => {
+    const div = document.createElement("div");
+    div.textContent = line;
+    div.className = { "+": "plus", "-": "minus" }[line[0]] || "";
+    return div;
+  }));
+  let current = null;
+  for (const li of $("steps").children) {
+    li.classList.remove("now");
+    if (li.dataset.at <= now) current = li;
+  }
+  current.classList.add("now");
+  const list = $("steps"), top = current.offsetTop - list.offsetTop;
+  if (top < list.scrollTop || top + current.offsetHeight > list.scrollTop + list.clientHeight)
+    list.scrollTop = top - list.clientHeight / 2;
+}
+
+function mark(f) {
+  const draw = (kind, set) => {
+    const it = document.createElementNS("http://www.w3.org/2000/svg", kind);
+    for (const [key, value] of Object.entries(set)) it.setAttribute(key, value);
+    return it;
+  };
+  const marks = [], colour = "#e2571e", s = f.scale;
+  const path = script.frames.slice(Math.max(0, now - 12), now + 1).filter(g => g.at);
+  marks.push(draw("polyline", { points: path.map(g => g.at.map(v => v * g.scale)).join(" "), fill: "none",
+    stroke: colour, "stroke-width": 2 * s, "stroke-opacity": .5 }));
+  for (let ago = 0; ago <= STAY && ago <= now; ago++)
+    for (const [x, y] of script.frames[now - ago].presses)
+      marks.push(draw("circle", { cx: x * s, cy: y * s, r: (9 + 3 * ago) * s, fill: "none", stroke: colour,
+        "stroke-width": 3 * s, "stroke-opacity": 1 - ago / (STAY + 1) }));
+  if (f.at) {
+    const [x, y] = f.at;
+    marks.push(draw("path", { d: "M0 0V17L4.2 13.2L7 19.6L9.8 18.4L7 12.2H12.6Z", fill: f.buttons.length ? colour : "#111",
+      stroke: "#fff", "stroke-width": 1.4, transform: `translate(${x * s} ${y * s}) scale(${s * 1.3})` }));
+  }
+  svg.replaceChildren(...marks);
+}
+
+const skip = (n, by) => {
+  n += by;
+  while ($("skip").checked && script.frames[n] && dull(n)) n += by;
+  return n;
+};
+function stop() {
+  clearTimeout(timer);
+  timer = null;
+  $("play").textContent = "▶ 再生";
+}
+function tick() {
+  if (now >= script.frames.length - 1) return stop();
+  show(skip(now, 1));
+  timer = setTimeout(tick, 1000 / $("speed").value);
+}
+function play() {
+  if (timer) return stop();
+  if (now >= script.frames.length - 1) show(0);
+  $("play").textContent = "❚❚ 停止";
+  timer = setTimeout(tick, 1000 / $("speed").value);
+}
+$("play").onclick = play;
+$("next").onclick = () => { stop(); show(skip(now, 1)); };
+$("back").onclick = () => { stop(); show(skip(now, -1)); };
+$("at").oninput = e => { stop(); show(+e.target.value); };
+$("scripts").onchange = e => choose(+e.target.value);
+addEventListener("resize", () => { fit(); });
+addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT") return;
+  const does = { " ": play, ArrowRight: $("next").onclick, ArrowLeft: $("back").onclick,
+    Home: () => { stop(); show(0); }, End: () => { stop(); show(Infinity); } }[e.key];
+  if (does) { e.preventDefault(); does(); }
+});
+$("scripts").replaceChildren(...data.scripts.map((s, n) => new Option(s.name, n)));
+// `#2/15` is frame 15 of the script 2, both counted from 0.
+const [first, frame] = location.hash.slice(1).split("/").map(Number);
+$("scripts").selectedIndex = data.scripts[first] ? first : 0;
+choose($("scripts").selectedIndex, frame || 0);
+</script>
+</html>
