@@ -1,5 +1,13 @@
 # eguitest
 
+> [!WARNING]
+> **試験的な実装です。ほかのプロジェクトで使うことは、あまりお勧めしません。**
+> API や記録ファイルの形式は、予告なく変わります。動作の保証やサポートはなく、確認したのは Linux だけです。
+>
+> **This is an experiment, and not recommended for use in your projects.**
+> The API and the format of the traces may change without notice. There is no support, and it has
+> been tried on Linux only.
+
 egui の UI の**動作**が変わっていないかを自動テストするライブラリです。
 
 入力の台本を 60 fps で 1 フレームずつ再生し、各フレームの UI の状態をテキストファイルに記録します。
@@ -285,3 +293,9 @@ cargo test -p memo effort -- --nocapture           # 手間の表を表示
 - **アニメーションの途中**：egui_kittest がアニメーションを切るためです。ホイールの滑らかさは記録されます。
 - **別スレッドや時刻に左右される動作**：毎回違う結果になるので、テスト用に固定してください。
 - **スクロールで隠れたウィジェット**：`every_click` は、その位置に見えている別のものをクリックします。
+
+## ライセンス
+
+Copyright © 2026 IndigoCarmine.
+
+[MIT](LICENSE-MIT) と [Apache-2.0](LICENSE-APACHE) のどちらかを選んで使えます（MIT OR Apache-2.0）。
