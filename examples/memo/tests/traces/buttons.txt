@@ -1,110 +1,165 @@
-## click Button "Buy milk"
+## click Button id "open-0"
 @0
-+ Button "Buy milk"
-+ Button "Call Bob"
-+ Button "Delete Buy milk"
-+ Button "Delete Call Bob"
-+ Button "New"
++ Button id "delete-0"
++ Button id "delete-0" name = "Delete Buy milk"
++ Button id "delete-1"
++ Button id "delete-1" name = "Delete Call Bob"
++ Button id "new"
++ Button id "new" name = "New"
++ Button id "open-0"
++ Button id "open-0" name = "Buy milk"
++ Button id "open-1"
++ Button id "open-1" name = "Call Bob"
 + Label "Memos"
 + screen = List
 @4 release Primary
 + call 1 = open(memo=0)
 ~ screen = "Edit { memo: 0, text: \"Buy milk\" }"
 @5
-- Button "Buy milk"
-- Button "Call Bob"
-- Button "Delete Buy milk"
-- Button "Delete Call Bob"
-- Button "New"
+- Button id "delete-0"
+- Button id "delete-0" name
+- Button id "delete-1"
+- Button id "delete-1" name
+- Button id "new"
+- Button id "new" name
+- Button id "open-0"
+- Button id "open-0" name
+- Button id "open-1"
+- Button id "open-1" name
 - Label "Memos"
 - call 1
-+ Button "Back"
-+ Button "Save"
++ Button id "back"
++ Button id "back" name = "Back"
++ Button id "save"
++ Button id "save" name = "Save"
 + Label "Edit"
-+ TextInput "Text" = "Buy milk" focused
++ TextInput id "text" = "Buy milk" focused
++ TextInput id "text" name = "Text"
 @6 [repaint: egui-0.37.0/src/theme/mod.rs:37]
 + cursor = Text
 @end 7
 
-## click Button "Delete Buy milk"
+## click Button id "delete-0"
 @0
-+ Button "Buy milk"
-+ Button "Call Bob"
-+ Button "Delete Buy milk"
-+ Button "Delete Call Bob"
-+ Button "New"
++ Button id "delete-0"
++ Button id "delete-0" name = "Delete Buy milk"
++ Button id "delete-1"
++ Button id "delete-1" name = "Delete Call Bob"
++ Button id "new"
++ Button id "new" name = "New"
++ Button id "open-0"
++ Button id "open-0" name = "Buy milk"
++ Button id "open-1"
++ Button id "open-1" name = "Call Bob"
 + Label "Memos"
 + screen = List
 @4 release Primary
 ~ screen = AskDelete { memo: 0 }
 @5
-- Button "Buy milk"
-- Button "Call Bob"
-- Button "Delete Buy milk"
-- Button "Delete Call Bob"
-- Button "New"
+- Button id "delete-0"
+- Button id "delete-0" name
+- Button id "delete-1"
+- Button id "delete-1" name
+- Button id "new"
+- Button id "new" name
+- Button id "open-0"
+- Button id "open-0" name
+- Button id "open-1"
+- Button id "open-1" name
 - Label "Memos"
-+ Button "No"
-+ Button "Yes"
++ Button id "no"
++ Button id "no" name = "No"
++ Button id "yes"
++ Button id "yes" name = "Yes"
 + Label "Delete Buy milk?"
 @end 6
 
-## click Button "Call Bob"
+## click Button id "open-1"
 @0
-+ Button "Buy milk"
-+ Button "Call Bob"
-+ Button "Delete Buy milk"
-+ Button "Delete Call Bob"
-+ Button "New"
++ Button id "delete-0"
++ Button id "delete-0" name = "Delete Buy milk"
++ Button id "delete-1"
++ Button id "delete-1" name = "Delete Call Bob"
++ Button id "new"
++ Button id "new" name = "New"
++ Button id "open-0"
++ Button id "open-0" name = "Buy milk"
++ Button id "open-1"
++ Button id "open-1" name = "Call Bob"
 + Label "Memos"
 + screen = List
 @4 release Primary
 + call 1 = open(memo=1)
 ~ screen = "Edit { memo: 1, text: \"Call Bob\" }"
 @5
-- Button "Buy milk"
-- Button "Call Bob"
-- Button "Delete Buy milk"
-- Button "Delete Call Bob"
-- Button "New"
+- Button id "delete-0"
+- Button id "delete-0" name
+- Button id "delete-1"
+- Button id "delete-1" name
+- Button id "new"
+- Button id "new" name
+- Button id "open-0"
+- Button id "open-0" name
+- Button id "open-1"
+- Button id "open-1" name
 - Label "Memos"
 - call 1
-+ Button "Back"
-+ Button "Save"
++ Button id "back"
++ Button id "back" name = "Back"
++ Button id "save"
++ Button id "save" name = "Save"
 + Label "Edit"
-+ TextInput "Text" = "Call Bob" focused
++ TextInput id "text" = "Call Bob" focused
++ TextInput id "text" name = "Text"
 @end 7
 
-## click Button "Delete Call Bob"
+## click Button id "delete-1"
 @0
-+ Button "Buy milk"
-+ Button "Call Bob"
-+ Button "Delete Buy milk"
-+ Button "Delete Call Bob"
-+ Button "New"
++ Button id "delete-0"
++ Button id "delete-0" name = "Delete Buy milk"
++ Button id "delete-1"
++ Button id "delete-1" name = "Delete Call Bob"
++ Button id "new"
++ Button id "new" name = "New"
++ Button id "open-0"
++ Button id "open-0" name = "Buy milk"
++ Button id "open-1"
++ Button id "open-1" name = "Call Bob"
 + Label "Memos"
 + screen = List
 @4 release Primary
 ~ screen = AskDelete { memo: 1 }
 @5
-- Button "Buy milk"
-- Button "Call Bob"
-- Button "Delete Buy milk"
-- Button "Delete Call Bob"
-- Button "New"
+- Button id "delete-0"
+- Button id "delete-0" name
+- Button id "delete-1"
+- Button id "delete-1" name
+- Button id "new"
+- Button id "new" name
+- Button id "open-0"
+- Button id "open-0" name
+- Button id "open-1"
+- Button id "open-1" name
 - Label "Memos"
-+ Button "No"
-+ Button "Yes"
++ Button id "no"
++ Button id "no" name = "No"
++ Button id "yes"
++ Button id "yes" name = "Yes"
 + Label "Delete Call Bob?"
 @end 6
 
-## click Button "New"
+## click Button id "new"
 @0
-+ Button "Buy milk"
-+ Button "Call Bob"
-+ Button "Delete Buy milk"
-+ Button "Delete Call Bob"
-+ Button "New"
++ Button id "delete-0"
++ Button id "delete-0" name = "Delete Buy milk"
++ Button id "delete-1"
++ Button id "delete-1" name = "Delete Call Bob"
++ Button id "new"
++ Button id "new" name = "New"
++ Button id "open-0"
++ Button id "open-0" name = "Buy milk"
++ Button id "open-1"
++ Button id "open-1" name = "Call Bob"
 + Label "Memos"
 + screen = List
 @4 release Primary
@@ -112,17 +167,25 @@
 + call 2 = new_memo > open(memo=2)
 ~ screen = "Edit { memo: 2, text: \"\" }"
 @5
-- Button "Buy milk"
-- Button "Call Bob"
-- Button "Delete Buy milk"
-- Button "Delete Call Bob"
-- Button "New"
+- Button id "delete-0"
+- Button id "delete-0" name
+- Button id "delete-1"
+- Button id "delete-1" name
+- Button id "new"
+- Button id "new" name
+- Button id "open-0"
+- Button id "open-0" name
+- Button id "open-1"
+- Button id "open-1" name
 - Label "Memos"
 - call 1
 - call 2
-+ Button "Back"
-+ Button "Save"
++ Button id "back"
++ Button id "back" name = "Back"
++ Button id "save"
++ Button id "save" name = "Save"
 + Label "Edit"
-+ TextInput "Text" = "" focused
++ TextInput id "text" = "" focused
++ TextInput id "text" name = "Text"
 @end 7
 

@@ -14,6 +14,7 @@ eframe = ["egui_kittest/eframe"]
 # Fonts, so that there is a layout to click in whatever the tested crate turns on.
 egui = { version = "0.37", features = ["default_fonts"] }
 egui_kittest = "0.37"
+eguitest_id = { path = "id" }
 # Only the subscriber: which functions of the app are called.
 tracing = "0.1"
 
@@ -22,5 +23,5 @@ tracing = "0.1"
 opt-level = 2
 
 [workspace]
-members = ["examples/memo"]
+members = ["examples/memo", "id"]
 default-members = ["."]

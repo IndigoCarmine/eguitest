@@ -1,0 +1,13 @@
+[package]
+name = "eguitest_id"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Gives egui widgets an id that tests find them by, whatever they are called"
+publish = false
+
+[dependencies]
+egui = { version = "0.37", default-features = false }
+
+[dev-dependencies]
+egui = { version = "0.37", features = ["default_fonts"] }

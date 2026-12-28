@@ -76,6 +76,38 @@ it ends differently too
 opt-level = 2
 ```
 
+## ボタンの名前が変わっても通るようにする
+
+ウィジェットは、ふつう種類と名前で見分けます。そのため、名前を変えるとテストが失敗します。
+アプリ側で ID を付けると、名前ではなく ID で見分けます。ID は画面には出ません。
+
+```toml
+[dependencies]        # アプリ本体に入れる。egui のほかには何も要らない小さなクレート
+eguitest_id = { git = "https://github.com/IndigoCarmine/eguitest" }
+```
+
+```rust,ignore
+use eguitest_id::TestId as _;
+
+if ui.button("Save file").test_id("save").clicked() { .. }   // アプリ
+Script::new().click(At::id("save")).expect(At::id("new"));   // 台本
+```
+
+- 名前を変えても台本はそのまま動き、記録との違いは名前の 1 行だけになります。
+
+  ```text
+  - Button id "save" name = "Save"
+  + Button id "save" name = "Save file"
+  ```
+
+- この違いは、ふつうは失敗です。`EGUITEST_IGNORE_NAMES=1` か `.ignore_names(true)` で失敗にしなくなります。
+  CI だけで設定すれば、CI は通し、手元では気づけます。`EGUITEST_UPDATE=1` の更新では、新しい名前も記録します。
+- `ui.label(..)` に付けると、その文字は名前ではなく値として扱い、いつも比べます（`Label id "count" = "Count: 1"`）。
+- ウィンドウは `show` が返す `response` に付けます。中のウィジェットも、題名の変更に影響されなくなります。
+- 同じ画面で同じ ID を使わないでください。一覧の行には `format!("open-{n}")` のように付けます。
+- ID のないウィジェットの名前は、無視できません。
+- 名前で大きさや位置が変わるので、`.layout(true)` と `.record_effort(true)` では失敗することがあります。
+
 ## 画面遷移と関数の呼び出しを確かめる
 
 台本の途中に、こうなるはずという期待を書けます。記録との比較とは別に、その場で確かめます。
@@ -208,6 +240,7 @@ cargo test -p memo effort -- --nocapture           # 手間の表を表示
 | 期待 | `expect`、`expect_gone`、`expect_call`、`expect_no_call` |
 | その他 | `wait(frames)`、`events(vec![..])`（1 フレームに複数の入力） |
 
+場所には `At::id("save")` も使えます。
 同じ名前のウィジェットが複数あるときは `At::role(Role::Button, "名前")` か位置で指定します。
 
 出来合いの台本もあります。

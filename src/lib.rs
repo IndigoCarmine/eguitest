@@ -10,9 +10,10 @@ mod trace;
 
 pub use effort::{Aim, Effort, Pace};
 pub use egui_kittest::{self, Harness, HarnessBuilder};
+pub use eguitest_id::TestId;
 pub use script::{At, Script};
 pub use seen::Seen;
-pub use suite::{Suite, UPDATE_ENV_VAR};
+pub use suite::{IGNORE_NAMES_ENV_VAR, Suite, UPDATE_ENV_VAR};
 
 /// Frames a second that [`harness`] plays at.
 pub const FPS: f32 = 60.0;

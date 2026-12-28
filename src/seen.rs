@@ -46,11 +46,22 @@ fn number(n: f64) -> String {
     if text == "-0.0000" { "0.0000".to_owned() } else { text }
 }
 
+/// Ends the key under which the name of a widget with an id is noted.
+const NAME: &str = " name";
+
+/// Whether this is the name of a widget that has an id. No name that an app gives in [`Seen::set`]
+/// has a quote in it and ends otherwise than with one.
+pub(crate) fn is_name(key: &str) -> bool {
+    key.ends_with(NAME) && key.contains('"')
+}
+
 /// A widget of the accessibility tree.
 pub(crate) struct Widget<'a> {
-    /// The named ones it is in, its role and its name: `Window "Tools" / Button "Save"`.
+    /// The named ones it is in, its role and its name: `Window "Tools" / Button "Save"`. With an
+    /// id for tests, only the role and that: `Button id "save"`.
     pub key: String,
     pub name: String,
+    pub id: Option<String>,
     pub role: Role,
     pub rect: Rect,
     node: Node<'a>,
@@ -66,8 +77,9 @@ impl Widget<'_> {
     fn state(&self, layout: bool) -> String {
         let node = self.node.accesskit_node();
         let mut words = Vec::new();
+        // The text of a label is its name, unless it has an id: then it is what the label says.
         if let Some(value) = node.value()
-            && self.role != Role::Label
+            && (self.role != Role::Label || self.id.is_some())
         {
             words.push(format!("{value:?}"));
         }
@@ -126,21 +138,25 @@ fn walk<'a>(node: Node<'a>, path: &str, found: &mut Vec<Widget<'a>>) {
     }
     let name = if role == Role::Label { inner.value().or(inner.label()) } else { inner.label() };
     let name = name.unwrap_or_default();
-    let mut key = format!("{path}{role:?}");
-    if !name.is_empty() {
-        let _ = write!(key, " {name:?}");
-    }
+    let id = inner.author_id().map(str::to_owned);
+    let key = match &id {
+        // Not what it is in: that may be called something else too.
+        Some(id) => format!("{role:?} id {id:?}"),
+        None if name.is_empty() => format!("{path}{role:?}"),
+        None => format!("{path}{role:?} {name:?}"),
+    };
     let container = matches!(role, Role::GenericContainer | Role::Unknown);
     let acts = [Action::Click, Action::Focus].iter().any(|&a| inner.data().supports_action(a));
-    let shown = !name.is_empty()
+    let shown = id.is_some()
+        || !name.is_empty()
         || inner.value().is_some()
         || inner.numeric_value().is_some()
         || inner.toggled().is_some()
         || inner.is_focused()
         || (acts && !container);
-    let path = if name.is_empty() { path.to_owned() } else { format!("{key} / ") };
+    let path = if id.is_none() && name.is_empty() { path.to_owned() } else { format!("{key} / ") };
     if shown {
-        found.push(Widget { key, name, role, rect: node.rect(), node });
+        found.push(Widget { key, name, id, role, rect: node.rect(), node });
     }
     for child in node.children() {
         walk(child, &path, found);
@@ -151,6 +167,9 @@ fn walk<'a>(node: Node<'a>, path: &str, found: &mut Vec<Widget<'a>>) {
 pub(crate) fn see_widgets<State>(harness: &Harness<'_, State>, layout: bool, seen: &mut Seen) {
     for widget in widgets(harness) {
         let state = widget.state(layout);
+        if widget.id.is_some() && widget.role != Role::Label && !widget.name.is_empty() {
+            seen.insert(format!("{}{NAME}", widget.key), format!("{:?}", widget.name));
+        }
         seen.insert(widget.key, state);
     }
 }

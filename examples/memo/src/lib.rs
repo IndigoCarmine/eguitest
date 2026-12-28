@@ -4,6 +4,7 @@
 //! leaves the arguments out, `fields(..)` names those to note.
 
 use eframe::egui::{self, Key, Modifiers};
+use eguitest_id::TestId as _;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum Screen {
@@ -64,16 +65,17 @@ impl App {
         let mut ask = None;
         for (memo, text) in self.memos.iter().enumerate() {
             ui.horizontal(|ui| {
-                if ui.button(text).clicked() {
+                if ui.button(text).test_id(format!("open-{memo}")).clicked() {
                     open = Some(memo);
                 }
-                let x = ui.small_button("x").accessible_name(format!("Delete {text}"));
+                let x =
+                    ui.small_button("x").accessible_name(format!("Delete {text}")).test_id(format!("delete-{memo}"));
                 if x.clicked() {
                     ask = Some(memo);
                 }
             });
         }
-        if ui.button("New").clicked() || ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::N)) {
+        if ui.button("New").test_id("new").clicked() || ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::N)) {
             self.new_memo();
         } else if let Some(memo) = open {
             self.open(memo);
@@ -84,14 +86,14 @@ impl App {
 
     fn edit(&mut self, ui: &mut egui::Ui, memo: usize, mut text: String) {
         ui.heading("Edit");
-        let field = ui.text_edit_singleline(&mut text).accessible_name("Text");
+        let field = ui.text_edit_singleline(&mut text).accessible_name("Text").test_id("text");
         if ui.memory(|m| m.focused().is_none()) {
             field.request_focus();
         }
         let (mut save, mut back) = (false, false);
         ui.horizontal(|ui| {
-            save = ui.button("Save").clicked();
-            back = ui.button("Back").clicked();
+            save = ui.button("Save").test_id("save").clicked();
+            back = ui.button("Back").test_id("back").clicked();
         });
         save |= ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::S));
         if save {
@@ -106,10 +108,10 @@ impl App {
     fn ask_delete(&mut self, ui: &mut egui::Ui, memo: usize) {
         ui.heading(format!("Delete {}?", self.memos[memo]));
         ui.horizontal(|ui| {
-            if ui.button("Yes").clicked() {
+            if ui.button("Yes").test_id("yes").clicked() {
                 self.delete(memo);
             }
-            if ui.button("No").clicked() {
+            if ui.button("No").test_id("no").clicked() {
                 self.screen = Screen::List;
             }
         });

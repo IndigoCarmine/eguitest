@@ -1,54 +1,77 @@
 ## new memo by mouse
 @0
-+ Button "Buy milk"
-+ Button "Call Bob"
-+ Button "Delete Buy milk"
-+ Button "Delete Call Bob"
-+ Button "New"
++ Button id "delete-0"
++ Button id "delete-0" name = "Delete Buy milk"
++ Button id "delete-1"
++ Button id "delete-1" name = "Delete Call Bob"
++ Button id "new"
++ Button id "new" name = "New"
++ Button id "open-0"
++ Button id "open-0" name = "Buy milk"
++ Button id "open-1"
++ Button id "open-1" name = "Call Bob"
 + Label "Memos"
 + screen = List
 @4 release Primary
 + call 1 = new_memo()
 + call 2 = new_memo > open(memo=2)
 ~ screen = "Edit { memo: 2, text: \"\" }"
-@5 wait for "Save" to be there
-- Button "Buy milk"
-- Button "Call Bob"
-- Button "Delete Buy milk"
-- Button "Delete Call Bob"
-- Button "New"
+@5 wait for id "save" to be there
+- Button id "delete-0"
+- Button id "delete-0" name
+- Button id "delete-1"
+- Button id "delete-1" name
+- Button id "new"
+- Button id "new" name
+- Button id "open-0"
+- Button id "open-0" name
+- Button id "open-1"
+- Button id "open-1" name
 - Label "Memos"
 - call 1
 - call 2
-+ Button "Back"
-+ Button "Save"
++ Button id "back"
++ Button id "back" name = "Back"
++ Button id "save"
++ Button id "save" name = "Save"
 + Label "Edit"
-+ TextInput "Text" = "" focused
++ TextInput id "text" = "" focused
++ TextInput id "text" name = "Text"
 @6 Text("t") [repaint: egui-0.37.0/src/theme/mod.rs:37]
-~ TextInput "Text" = "t" focused
+~ TextInput id "text" = "t" focused
 ~ screen = "Edit { memo: 2, text: \"t\" }"
 @7 Text("e")
-~ TextInput "Text" = "te" focused
+~ TextInput id "text" = "te" focused
 ~ screen = "Edit { memo: 2, text: \"te\" }"
 @8 Text("a")
-~ TextInput "Text" = "tea" focused
+~ TextInput id "text" = "tea" focused
 ~ screen = "Edit { memo: 2, text: \"tea\" }"
 @12 release Primary
 + call 1 = save(memo=2, text="tea")
 ~ screen = List
-@13 [repaint: examples/memo/src/lib.rs:52]
-- Button "Back"
-- Button "Save"
+@13 [repaint: examples/memo/src/lib.rs:53]
+- Button id "back"
+- Button id "back" name
+- Button id "save"
+- Button id "save" name
 - Label "Edit"
-- TextInput "Text"
+- TextInput id "text"
+- TextInput id "text" name
 - call 1
-+ Button "Buy milk"
-+ Button "Call Bob"
-+ Button "Delete Buy milk"
-+ Button "Delete Call Bob"
-+ Button "Delete tea"
-+ Button "New"
-+ Button "tea"
++ Button id "delete-0"
++ Button id "delete-0" name = "Delete Buy milk"
++ Button id "delete-1"
++ Button id "delete-1" name = "Delete Call Bob"
++ Button id "delete-2"
++ Button id "delete-2" name = "Delete tea"
++ Button id "new"
++ Button id "new" name = "New"
++ Button id "open-0"
++ Button id "open-0" name = "Buy milk"
++ Button id "open-1"
++ Button id "open-1" name = "Call Bob"
++ Button id "open-2"
++ Button id "open-2" name = "tea"
 + Label "Memos"
 @15
 + effort bits = 4.5104
@@ -69,11 +92,16 @@
 
 ## new memo by keyboard
 @0
-+ Button "Buy milk"
-+ Button "Call Bob"
-+ Button "Delete Buy milk"
-+ Button "Delete Call Bob"
-+ Button "New"
++ Button id "delete-0"
++ Button id "delete-0" name = "Delete Buy milk"
++ Button id "delete-1"
++ Button id "delete-1" name = "Delete Call Bob"
++ Button id "new"
++ Button id "new" name = "New"
++ Button id "open-0"
++ Button id "open-0" name = "Buy milk"
++ Button id "open-1"
++ Button id "open-1" name = "Call Bob"
 + Label "Memos"
 + screen = List
 @2 key N down, key N up
@@ -81,43 +109,61 @@
 + call 2 = new_memo > open(memo=2)
 ~ screen = "Edit { memo: 2, text: \"\" }"
 @3 ModifiersChanged(Modifiers::NONE)
-- Button "Buy milk"
-- Button "Call Bob"
-- Button "Delete Buy milk"
-- Button "Delete Call Bob"
-- Button "New"
+- Button id "delete-0"
+- Button id "delete-0" name
+- Button id "delete-1"
+- Button id "delete-1" name
+- Button id "new"
+- Button id "new" name
+- Button id "open-0"
+- Button id "open-0" name
+- Button id "open-1"
+- Button id "open-1" name
 - Label "Memos"
 - call 1
 - call 2
-+ Button "Back"
-+ Button "Save"
++ Button id "back"
++ Button id "back" name = "Back"
++ Button id "save"
++ Button id "save" name = "Save"
 + Label "Edit"
-+ TextInput "Text" = "" focused
++ TextInput id "text" = "" focused
++ TextInput id "text" name = "Text"
 @4 Text("t") [repaint: egui-0.37.0/src/theme/mod.rs:37]
-~ TextInput "Text" = "t" focused
+~ TextInput id "text" = "t" focused
 ~ screen = "Edit { memo: 2, text: \"t\" }"
 @5 Text("e")
-~ TextInput "Text" = "te" focused
+~ TextInput id "text" = "te" focused
 ~ screen = "Edit { memo: 2, text: \"te\" }"
 @6 Text("a")
-~ TextInput "Text" = "tea" focused
+~ TextInput id "text" = "tea" focused
 ~ screen = "Edit { memo: 2, text: \"tea\" }"
 @8 key S down, key S up
 + call 1 = save(memo=2, text="tea")
 ~ screen = List
-@9 [repaint: examples/memo/src/lib.rs:52]
-- Button "Back"
-- Button "Save"
+@9 [repaint: examples/memo/src/lib.rs:53]
+- Button id "back"
+- Button id "back" name
+- Button id "save"
+- Button id "save" name
 - Label "Edit"
-- TextInput "Text"
+- TextInput id "text"
+- TextInput id "text" name
 - call 1
-+ Button "Buy milk"
-+ Button "Call Bob"
-+ Button "Delete Buy milk"
-+ Button "Delete Call Bob"
-+ Button "Delete tea"
-+ Button "New"
-+ Button "tea"
++ Button id "delete-0"
++ Button id "delete-0" name = "Delete Buy milk"
++ Button id "delete-1"
++ Button id "delete-1" name = "Delete Call Bob"
++ Button id "delete-2"
++ Button id "delete-2" name = "Delete tea"
++ Button id "new"
++ Button id "new" name = "New"
++ Button id "open-0"
++ Button id "open-0" name = "Buy milk"
++ Button id "open-1"
++ Button id "open-1" name = "Call Bob"
++ Button id "open-2"
++ Button id "open-2" name = "tea"
 + Label "Memos"
 @11
 + effort bits = 0.0000
@@ -137,36 +183,53 @@
 
 ## delete a memo
 @0
-+ Button "Buy milk"
-+ Button "Call Bob"
-+ Button "Delete Buy milk"
-+ Button "Delete Call Bob"
-+ Button "New"
++ Button id "delete-0"
++ Button id "delete-0" name = "Delete Buy milk"
++ Button id "delete-1"
++ Button id "delete-1" name = "Delete Call Bob"
++ Button id "new"
++ Button id "new" name = "New"
++ Button id "open-0"
++ Button id "open-0" name = "Buy milk"
++ Button id "open-1"
++ Button id "open-1" name = "Call Bob"
 + Label "Memos"
 + screen = List
 @4 release Primary
 ~ screen = AskDelete { memo: 0 }
-@5 wait for "Yes" to be there
-- Button "Buy milk"
-- Button "Call Bob"
-- Button "Delete Buy milk"
-- Button "Delete Call Bob"
-- Button "New"
+@5 wait for id "yes" to be there
+- Button id "delete-0"
+- Button id "delete-0" name
+- Button id "delete-1"
+- Button id "delete-1" name
+- Button id "new"
+- Button id "new" name
+- Button id "open-0"
+- Button id "open-0" name
+- Button id "open-1"
+- Button id "open-1" name
 - Label "Memos"
-+ Button "No"
-+ Button "Yes"
++ Button id "no"
++ Button id "no" name = "No"
++ Button id "yes"
++ Button id "yes" name = "Yes"
 + Label "Delete Buy milk?"
 @9 release Primary
 + call 1 = delete(memo=0)
 ~ screen = List
 @10
-- Button "No"
-- Button "Yes"
+- Button id "no"
+- Button id "no" name
+- Button id "yes"
+- Button id "yes" name
 - Label "Delete Buy milk?"
 - call 1
-+ Button "Call Bob"
-+ Button "Delete Call Bob"
-+ Button "New"
++ Button id "delete-0"
++ Button id "delete-0" name = "Delete Call Bob"
++ Button id "new"
++ Button id "new" name = "New"
++ Button id "open-0"
++ Button id "open-0" name = "Call Bob"
 + Label "Memos"
 @12
 + effort bits = 5.6851

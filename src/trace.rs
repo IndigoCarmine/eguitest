@@ -17,7 +17,7 @@
 
 use std::fmt::Write as _;
 
-use crate::seen::Seen;
+use crate::seen::{Seen, is_name};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Frame {
@@ -157,14 +157,15 @@ fn same_value(a: &str, b: &str, tolerance: f64) -> bool {
         })
 }
 
-/// What is not the same, a line each.
-fn differences(was: &Seen, is: &Seen, tolerance: f64) -> Vec<String> {
+/// What is not the same, a line each. The names of widgets that have an id only if `names`.
+fn differences(was: &Seen, is: &Seen, tolerance: f64, names: bool) -> Vec<String> {
     let show = |key: &str, value: &str| match value {
         "" => key.to_owned(),
         value => format!("{key} = {value}"),
     };
     let mut out = Vec::new();
-    for (key, before) in &was.0 {
+    let matters = |key: &String| names || !is_name(key);
+    for (key, before) in was.0.iter().filter(|(key, _)| matters(key)) {
         match is.0.get(key) {
             None => out.push(format!("- {}", show(key, before))),
             Some(now) if !same_value(before, now, tolerance) => {
@@ -174,17 +175,21 @@ fn differences(was: &Seen, is: &Seen, tolerance: f64) -> Vec<String> {
             Some(_) => {}
         }
     }
-    out.extend(is.0.iter().filter(|(key, _)| !was.0.contains_key(*key)).map(|(k, v)| format!("+ {}", show(k, v))));
+    out.extend(
+        is.0.iter()
+            .filter(|(key, _)| matters(key) && !was.0.contains_key(*key))
+            .map(|(k, v)| format!("+ {}", show(k, v))),
+    );
     out
 }
 
 /// How `is` differs from `was`: the first frame that does, and whether they end alike.
-pub(crate) fn compare(was: &Trace, is: &Trace, tolerance: f64) -> Option<String> {
+pub(crate) fn compare(was: &Trace, is: &Trace, tolerance: f64, names: bool) -> Option<String> {
     /// So many lines tell what is wrong; a whole other screen need not be listed.
     const LINES: usize = 20;
     let frames = was.frames.iter().zip(&is.frames).enumerate();
     let first = frames
-        .map(|(n, (was, is))| (n, &is.note, differences(&was.seen, &is.seen, tolerance)))
+        .map(|(n, (was, is))| (n, &is.note, differences(&was.seen, &is.seen, tolerance, names)))
         .find(|(.., wrong)| !wrong.is_empty());
     let (was_len, is_len) = (was.frames.len(), is.frames.len());
     if first.is_none() && was_len == is_len {
@@ -201,7 +206,7 @@ pub(crate) fn compare(was: &Trace, is: &Trace, tolerance: f64) -> Option<String>
             let _ = writeln!(out, "  and {} lines more", wrong.len() - LINES);
         }
         if let (Some(was), Some(is)) = (was.frames.last(), is.frames.last()) {
-            let alike = differences(&was.seen, &is.seen, tolerance).is_empty();
+            let alike = differences(&was.seen, &is.seen, tolerance, names).is_empty();
             let _ = writeln!(
                 out,
                 "{}",
@@ -263,10 +268,10 @@ mod tests {
     fn another_way_to_the_same_end_is_told() {
         let was = trace("t", &[&[("a", "0")], &[("a", "1")], &[("a", "2")]]);
         let is = trace("t", &[&[("a", "0")], &[("a", "2")], &[("a", "2")]]);
-        let told = compare(&was, &is, 0.0).unwrap();
+        let told = compare(&was, &is, 0.0, true).unwrap();
         assert!(told.contains("frame 1") && told.contains("only the way there"), "{told}");
-        assert_eq!(compare(&was, &was, 0.0), None);
+        assert_eq!(compare(&was, &was, 0.0, true), None);
         let short = trace("t", &[&[("a", "0")], &[("a", "1")]]);
-        assert!(compare(&was, &short, 0.0).unwrap().contains("settled after 2 frames, now after 1"));
+        assert!(compare(&was, &short, 0.0, true).unwrap().contains("settled after 2 frames, now after 1"));
     }
 }

@@ -16,6 +16,13 @@ use crate::trace::{Frame, Trace, compare, read, write};
 /// Set to anything but `0`, the tests record what differs instead of failing.
 pub const UPDATE_ENV_VAR: &str = "EGUITEST_UPDATE";
 
+/// Set to anything but `0`, another name of a widget that has an id is no failure: for CI, say.
+pub const IGNORE_NAMES_ENV_VAR: &str = "EGUITEST_IGNORE_NAMES";
+
+fn set(variable: &str) -> bool {
+    std::env::var_os(variable).is_some_and(|v| !v.is_empty() && v != "0")
+}
+
 type Observer<State> = Box<dyn Fn(&State, &mut Seen)>;
 
 /// The scripts of one trace file.
@@ -31,6 +38,7 @@ pub struct Suite<State = ()> {
     layout: bool,
     tolerance: f64,
     settle: usize,
+    ignore_names: bool,
     calls: Vec<String>,
     repaints: bool,
     record_effort: bool,
@@ -49,6 +57,7 @@ impl<State> Suite<State> {
             layout: false,
             tolerance: 2e-3,
             settle: 60,
+            ignore_names: set(IGNORE_NAMES_ENV_VAR),
             calls: Vec::new(),
             repaints: false,
             record_effort: false,
@@ -80,6 +89,16 @@ impl<State> Suite<State> {
     /// is not the same to the last bit on every OS.
     pub fn tolerance(mut self, tolerance: f64) -> Self {
         self.tolerance = tolerance;
+        self
+    }
+
+    /// Whether another name of a widget that has an id ([`TestId`](crate::TestId)) is no failure (as
+    /// [`IGNORE_NAMES_ENV_VAR`] has it by default). It is printed then, which `cargo test` shows
+    /// with `--nocapture`, and an update still records it.
+    ///
+    /// Widgets without an id are told apart by their names, so theirs always count.
+    pub fn ignore_names(mut self, ignore: bool) -> Self {
+        self.ignore_names = ignore;
         self
     }
 
@@ -216,7 +235,7 @@ impl<State> Suite<State> {
     /// With [`UPDATE_ENV_VAR`] set, the file is brought up to date instead.
     #[track_caller]
     pub fn check(self) {
-        let update = std::env::var_os(UPDATE_ENV_VAR).is_some_and(|v| !v.is_empty() && v != "0");
+        let update = set(UPDATE_ENV_VAR);
         if let Err(wrong) = self.try_check(update) {
             panic!("{wrong}");
         }
@@ -255,10 +274,15 @@ impl<State> Suite<State> {
                 updated.push(now.clone());
                 continue;
             };
-            if let Some(told) = compare(before, now, self.tolerance) {
+            if let Some(told) = compare(before, now, self.tolerance, update || !self.ignore_names) {
                 let _ = writeln!(wrong, "{told}");
                 updated.push(now.clone());
             } else {
+                if self.ignore_names
+                    && let Some(told) = compare(before, now, self.tolerance, true)
+                {
+                    println!("not a failure, since names are ignored:\n{told}");
+                }
                 // As it was: numbers within the tolerance are no change to look at.
                 updated.push(before.clone());
             }

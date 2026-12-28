@@ -8,7 +8,7 @@ use crate::calls::Call;
 use crate::effort::{Effort, Meter};
 use crate::seen::{Widget, widgets};
 
-/// A place on the screen: a position, or the middle of a widget by its name.
+/// A place on the screen: a position, or the middle of a widget by its name or id.
 ///
 /// A widget is looked up when the script gets there, so it may be one that an earlier step
 /// opened.
@@ -23,9 +23,15 @@ pub struct At {
 enum Place {
     Pos(Pos2),
     Widget { role: Option<Role>, name: String },
+    Id(String),
 }
 
 impl At {
+    /// The widget with this id for tests (see [`TestId`](crate::TestId)), whatever it is called.
+    pub fn id(id: impl Into<String>) -> Self {
+        Self { place: Place::Id(id.into()), offset: Vec2::ZERO, within: None }
+    }
+
     /// The widget of this role and name, where the name alone is not enough.
     pub fn role(role: Role, name: impl Into<String>) -> Self {
         Self { place: Place::Widget { role: Some(role), name: name.into() }, offset: Vec2::ZERO, within: None }
@@ -47,6 +53,7 @@ impl At {
     fn matching<'w, 'a>(&self, all: &'w [Widget<'a>]) -> Vec<&'w Widget<'a>> {
         match &self.place {
             Place::Pos(_) => Vec::new(),
+            Place::Id(id) => all.iter().filter(|w| w.id.as_ref() == Some(id)).collect(),
             Place::Widget { role, name } => {
                 all.iter().filter(|w| w.name == *name && role.is_none_or(|role| w.role == role)).collect()
             }
@@ -75,13 +82,18 @@ impl At {
 }
 
 fn listed(widgets: &[Widget<'_>]) -> String {
-    widgets.iter().map(|w| format!("  {}", w.key)).collect::<Vec<_>>().join("\n")
+    widgets
+        .iter()
+        .map(|w| if w.id.is_some() { format!("  {} ({:?})", w.key, w.name) } else { format!("  {}", w.key) })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 impl std::fmt::Display for At {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self.place {
             Place::Pos(pos) => write!(f, "{} {}", pos.x, pos.y)?,
+            Place::Id(id) => write!(f, "id {id:?}")?,
             Place::Widget { role: None, name } => write!(f, "{name:?}")?,
             Place::Widget { role: Some(role), name } => write!(f, "{role:?} {name:?}")?,
         }
@@ -404,6 +416,6 @@ impl Script {
 
 fn named(widget: impl Into<At>) -> At {
     let at = widget.into();
-    assert!(matches!(at.place, Place::Widget { .. }), "a widget is expected by its name, not at {at}");
+    assert!(!matches!(at.place, Place::Pos(_)), "a widget is expected by its name or id, not at {at}");
     at
 }

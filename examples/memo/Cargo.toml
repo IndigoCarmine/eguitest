@@ -8,6 +8,8 @@ description = "A sample app, and how it is tested with eguitest"
 [dependencies]
 eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
 tracing = "0.1"
+# Ids that the tests find the widgets by.
+eguitest_id = { path = "../../id" }
 
 [dev-dependencies]
 eguitest = { path = "../..", features = ["eframe"] }
